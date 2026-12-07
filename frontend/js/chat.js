@@ -1,9 +1,9 @@
 // AI assistant panel: chat log, suggestions, composer and evidence citations.
-import {$, el, icon, formatTime} from './ui.js';
+import {$, el, icon, formatTime} from './ui.js?v=6';
 
 export {formatTime};
 
-export function createChat({rid, run, status, api, player}) {
+export function createChat({rid, run, status, api, player, openSegment}) {
   const log = $('chat-log'), question = $('question'), empty = $('chat-empty');
   const count = $('char-count'), form = $('ask-form');
   const suggestions = () => $('suggestions').querySelectorAll('button');
@@ -70,20 +70,44 @@ export function createChat({rid, run, status, api, player}) {
         cls: 'ts', attrs: {type: 'button', title: 'Play from this moment'}
       }, icon('play'), `${formatTime(c.start_ms)} – ${formatTime(c.end_ms)}`);
       stamp.onclick = () => { if (rid() === id) player.seekTo(c.start_ms); };
+
+      const view = el('button', {cls: 'link-btn', attrs: {type: 'button'}}, 'View in transcript');
+      view.onclick = () => { if (rid() === id) openSegment(c.segment_id); };
+
       details.append(el('div', {cls: 'cite'},
         el('div', {cls: 'cite-head'}, stamp,
-          el('span', {cls: 'muted small', text: `Segment ${c.segment_id} · Speaker ${c.speaker_id ?? 'unknown'}`})),
+          el('span', {cls: 'muted small', text: `Segment ${c.segment_id} · Speaker ${c.speaker_id ?? 'unknown'}`}),
+          view),
         el('p', {text: c.text})));
     }
     return details;
   }
 
+  function copyButton(text) {
+    const button = el('button', {
+      cls: 'icon-btn copy-btn', attrs: {type: 'button', 'aria-label': 'Copy answer', title: 'Copy answer'}
+    }, icon('copy'));
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        button.replaceChildren(icon('check'));
+        setTimeout(() => button.replaceChildren(icon('copy')), 1500);
+        status('Answer copied.', 'success');
+      } catch {
+        status('Copy failed. Select the text to copy it manually.', 'error');
+      }
+    };
+    return button;
+  }
+
   function answerMessage(result, id) {
     const answered = result.status === 'answered';
     const bubble = el('div', {cls: 'bubble'},
-      answered
-        ? el('div', {cls: 'badge badge-success'}, icon('check-circle'), 'Answered from transcript')
-        : el('div', {cls: 'badge badge-warning'}, icon('triangle'), 'Insufficient evidence'),
+      el('div', {cls: 'bubble-head'},
+        answered
+          ? el('div', {cls: 'badge badge-success'}, icon('check-circle'), 'Answered from transcript')
+          : el('div', {cls: 'badge badge-warning'}, icon('triangle'), 'Insufficient evidence'),
+        copyButton(result.answer)),
       el('p', {cls: 'answer', text: result.answer}));
     const list = result.citations ?? [];
     if (list.length) bubble.append(citations(list, id));

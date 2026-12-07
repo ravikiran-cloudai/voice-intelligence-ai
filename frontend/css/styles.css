@@ -222,7 +222,10 @@ button { cursor: pointer; }
   grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 500px);
   gap: 24px; align-items: start;
 }
-.main-stack { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.main-stack {
+  min-width: 0; display: grid; gap: 24px; align-items: start;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+}
 .grid { display: grid; gap: 24px; }
 /* Cards wrap by available width, not window width, so the right-hand chat column can stay. */
 .grid-top { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: stretch; }
@@ -773,11 +776,161 @@ select {
   .step .btn { margin-top: 0; width: auto; }
   .report-pair { grid-template-columns: minmax(0, 1fr); }
   .player { flex-wrap: wrap; }
-  .seek { order: 10; flex-basis: 100%; margin: 6px 0 2px; }
+  .wave { order: 10; flex-basis: 100%; margin: 6px 0 2px; }
   .speed { margin-left: auto; }
   .ws-head { flex-direction: column; }
   .segment { flex-direction: column; gap: 8px; padding: 12px 4px; }
   .assistant { height: 78vh; }
   .bubble { max-width: 100%; }
   .toasts { right: 16px; bottom: 16px; }
+}
+
+/* ==========================================================================
+   v5 additions: three-pane layout, capture dialog, waveform, skeletons, export
+   ========================================================================== */
+
+/* Library becomes a pinned left pane next to the workspace. */
+.library {
+  position: sticky; top: calc(var(--topbar-h) + 24px);
+  max-height: calc(100vh - var(--topbar-h) - 48px);
+}
+.library .rec-list { max-height: none; min-height: 0; }
+.library .card-head { margin-bottom: 12px; }
+.rec-item { padding: 9px 10px; gap: 10px; }
+.rec-icon { width: 32px; height: 32px; border-radius: 9px; }
+.rec-icon .icon { width: 16px; height: 16px; }
+
+/* Sidebar "New recording" is a button styled like a link. */
+button.nav-link { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; }
+
+/* Top bar */
+.new-rec-btn { min-height: 36px; }
+.rec-pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid transparent;
+  background: var(--danger-soft); color: var(--danger);
+  font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+/* Workspace header actions */
+.ws-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.step .btn:not(.btn-primary) { color: var(--text-2); font-weight: 500; }
+
+/* Disabled Stop button: neutral, not red. */
+.btn-danger:disabled {
+  background: var(--surface-3); border-color: var(--border); color: var(--text-3); opacity: 1;
+}
+
+/* Waveform seek bar: canvas draws, an invisible range input handles mouse, touch and keyboard. */
+.wave {
+  --wave-played: var(--primary);
+  --wave-rest: var(--border-strong);
+  position: relative; flex: 1; min-width: 80px; height: 44px; margin: 0 4px; border-radius: 6px;
+}
+.wave canvas { display: block; width: 100%; height: 100%; }
+.wave .seek {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+}
+.wave .seek:disabled { cursor: not-allowed; }
+.wave:focus-within { box-shadow: var(--ring); }
+
+/* Panel toolbars (export, transcript search + follow) */
+.panel-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  margin: -6px 0 14px;
+}
+#transcript-tools { justify-content: space-between; }
+#transcript-tools .search { flex: 1 1 220px; max-width: 420px; margin: 0; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-track {
+  position: relative; width: 34px; height: 20px; border-radius: 999px; flex: none;
+  background: var(--border-strong); transition: background .15s;
+}
+.switch-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s;
+}
+.switch input:checked + .switch-track { background: var(--primary); }
+.switch input:checked + .switch-track::after { transform: translateX(14px); }
+.switch input:focus-visible + .switch-track { box-shadow: var(--ring); }
+
+/* Transcript scrolls inside its own box; the playing segment is highlighted. */
+#transcript { position: relative; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+.segment { transition: background .2s; }
+.segment.is-current { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+
+/* Chat extras */
+.bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bubble-head .badge { margin-bottom: 0; }
+.copy-btn { width: 30px; height: 30px; margin: -4px -6px 0 0; }
+.copy-btn .icon { width: 15px; height: 15px; }
+.answer { margin-top: 6px; }
+.link-btn {
+  margin-left: auto; padding: 4px 2px; border: 0; background: none;
+  font-size: 12px; font-weight: 600; color: var(--primary-text); text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* Capture dialog */
+.dialog {
+  width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
+}
+.dialog[open] { animation: fade-in .15s ease-out; }
+.dialog::backdrop { background: rgb(8 10 16 / .55); }
+.dialog-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 18px 20px; border-bottom: 1px solid var(--border);
+}
+.dialog-body {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px;
+  padding: 20px;
+}
+.panel { padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-2); min-width: 0; }
+.panel .dropzone { background: var(--surface); }
+.dialog .toasts { position: fixed; }
+
+/* Page-wide drop overlay */
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  background: rgb(8 10 16 / .45); pointer-events: none;
+}
+.drop-overlay-inner {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 36px 48px; border-radius: var(--radius-lg);
+  border: 2px dashed var(--primary); background: var(--surface); color: var(--primary-text);
+  font-size: 16px;
+}
+.drop-overlay-inner .icon { width: 32px; height: 32px; }
+
+/* Loading skeletons */
+.skel {
+  display: block; border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 50%, var(--surface-3) 75%);
+  background-size: 200% 100%; animation: shimmer 1.3s linear infinite;
+}
+.skel-line { height: 12px; }
+.skel-box { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+.skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.skel-row { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.skel-block { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); }
+.w20 { width: 20%; } .w30 { width: 30%; } .w40 { width: 40%; } .w45 { width: 45%; } .w60 { width: 60%; }
+.w70 { width: 70%; } .w80 { width: 80%; } .w90 { width: 90%; } .w95 { width: 95%; }
+
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Three panes only when there is room; otherwise library sits above the workspace. */
+@media (max-width: 1680px) {
+  .main-stack { grid-template-columns: minmax(0, 1fr); }
+  .library { position: static; max-height: none; }
+  .library .rec-list { max-height: 260px; }
+}
+@media (max-width: 600px) {
+  .new-rec-btn span { display: none; }
+  .new-rec-btn { padding: 0 10px; }
+  .ws-actions { justify-content: flex-start; }
+  #transcript { max-height: 70vh; }
 }

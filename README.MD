@@ -7,8 +7,9 @@ about the meeting in a chat. Every answer cites the transcript segments it came 
 
 ![Voice Intelligence AI dashboard](docs/images/dashboard.png)
 
-*The dashboard: recording library, mic capture and upload, processing pipeline,
-audio player, and the AI assistant answering with evidence citations.*
+*The dashboard: recording library (left), the meeting with its processing pipeline,
+waveform player and AI meeting report (centre), and the AI assistant answering
+with evidence citations (right).*
 
 ---
 
@@ -19,7 +20,7 @@ audio player, and the AI assistant answering with evidence citations.*
 - **Analyze:** **Gemini** via **LangChain** produces a structured meeting report: summary, decisions, action items (owner and deadline), risks and open questions. Every item links back to the transcript segments that support it.
 - **Ask (RAG):** the transcript is chunked, embedded and indexed in **Pinecone**. Questions are answered only from retrieved evidence, with citations and clickable timestamps that play the audio from that moment.
 - **Persist:** recordings, transcripts and reports are stored in **MongoDB Atlas**.
-- **Dashboard:** vanilla HTML/CSS/JS with light and dark themes, a searchable library, a responsive layout and notifications.
+- **Dashboard:** vanilla HTML/CSS/JS with light and dark themes, a searchable library, one-click *Process all*, a waveform player with a transcript that follows playback, Markdown export of the report, a responsive layout and notifications.
 
 ## How it works
 

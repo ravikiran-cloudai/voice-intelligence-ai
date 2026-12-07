@@ -16,8 +16,8 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <script type="module" src="js/app.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <script type="module" src="js/app.js?v=6"></script>
 </head>
 <body>
 
@@ -27,6 +27,9 @@
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
@@ -73,8 +76,8 @@
 
     <nav class="nav" aria-label="Main">
       <span class="nav-label">Workspace</span>
+      <button type="button" class="nav-link" data-open-capture><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New recording</button>
       <a href="#library" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Recording library<span class="nav-count" id="nav-count">0</span></a>
-      <a href="#capture" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Record &amp; upload</a>
       <a href="#workspace" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Meeting analysis</a>
       <a href="#assistant" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>AI assistant</a>
       <span class="nav-label">Developer</span>
@@ -97,6 +100,8 @@
       </div>
       <div class="topbar-actions">
         <div class="activity" id="activity" hidden><span class="spinner" aria-hidden="true"></span><span id="activity-text"></span></div>
+        <button type="button" class="rec-pill" id="topbar-rec" data-open-capture hidden><span class="rec-dot" aria-hidden="true"></span>Recording <span id="topbar-rec-time">00:00</span></button>
+        <button type="button" class="btn btn-primary btn-sm new-rec-btn" data-open-capture><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>New recording</span></button>
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
       </div>
       <div class="progress" id="progress" hidden><span></span></div>
@@ -105,7 +110,6 @@
 
     <main id="main" class="content">
       <div class="main-stack">
-      <div class="grid grid-top">
 
         <section class="card library" id="library" aria-labelledby="library-title">
           <div class="card-head">
@@ -113,64 +117,23 @@
               <h2 id="library-title">Recording library</h2>
               <p class="muted" id="library-count">Loading recordings…</p>
             </div>
-            <button id="refresh" class="btn btn-ghost btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+            <button id="refresh" class="icon-btn" type="button" aria-label="Refresh recordings" title="Refresh recordings"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
           </div>
           <div class="search">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
             <label for="search" class="sr-only">Search recordings</label>
-            <input id="search" type="search" placeholder="Search by file name or recording ID" autocomplete="off">
+            <input id="search" type="search" placeholder="Search recordings" autocomplete="off">
           </div>
           <ul class="rec-list" id="rec-list" aria-label="Recordings"></ul>
           <div class="empty-mini" id="library-empty" hidden></div>
         </section>
-
-        <section class="capture-col" id="capture" aria-label="Record and upload">
-          <article class="card record-card" id="record-card">
-            <div class="card-head">
-              <div>
-                <h2>Record a meeting</h2>
-                <p class="muted">Mono PCM WAV · 16 kHz · 16-bit · up to 5 minutes</p>
-              </div>
-              <span class="rec-badge" id="rec-badge" hidden><span class="rec-dot" aria-hidden="true"></span>REC</span>
-            </div>
-            <div class="recorder">
-              <button id="start" class="mic-btn" type="button" aria-label="Start recording"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
-              <div class="recorder-meta">
-                <div class="timer"><span id="timer">00:00</span><small id="timer-limit">/ 05:00</small></div>
-                <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
-                <p id="capture-info" class="muted small" role="status">Microphone is off.</p>
-              </div>
-              <button id="stop" class="btn btn-danger" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-head">
-              <div>
-                <h2>Upload a recording</h2>
-                <p class="muted">Compatible WAV files up to 25 MiB</p>
-              </div>
-            </div>
-            <label class="dropzone" id="dropzone" for="file">
-              <span class="dropzone-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
-              <span class="dropzone-text"><strong>Drag &amp; drop a WAV file</strong><span>or <span class="link-like">browse your computer</span></span></span>
-              <input id="file" type="file" accept=".wav,audio/wav,audio/x-wav" class="sr-only">
-            </label>
-            <div class="file-row" id="file-row" hidden>
-              <span class="file-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
-              <div class="file-text"><strong id="file-name"></strong><span id="file-info" class="muted small">No file selected.</span></div>
-              <button id="file-clear" class="icon-btn" type="button" aria-label="Remove selected file"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-            </div>
-            <button id="upload" class="btn btn-primary btn-block" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Upload recording</button>
-          </article>
-        </section>
-      </div>
 
         <section class="card workspace" id="workspace" aria-labelledby="ws-title">
           <div class="empty-state" id="ws-empty">
             <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
             <h2>No recording selected</h2>
             <p class="muted">Choose a recording from the library, or record or upload a new one to get started.</p>
+            <button type="button" class="btn btn-primary" data-open-capture><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New recording</button>
           </div>
 
           <div id="ws-body" hidden>
@@ -179,7 +142,10 @@
                 <h2 id="ws-title"></h2>
                 <div class="chips" id="ws-meta"></div>
               </div>
-              <button class="btn btn-ghost btn-sm" id="copy-id" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy ID</button>
+              <div class="ws-actions">
+                <button class="btn btn-ghost btn-sm" id="copy-id" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy ID</button>
+                <button class="btn btn-primary btn-sm" id="process-all" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg><span id="process-all-label">Process all</span></button>
+              </div>
             </div>
 
             <ol class="pipeline" aria-label="Processing steps">
@@ -210,7 +176,10 @@
               <button id="back" class="icon-btn" type="button" aria-label="Back 10 seconds" title="Back 10 seconds" disabled><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
               <button id="fwd" class="icon-btn" type="button" aria-label="Forward 10 seconds" title="Forward 10 seconds" disabled><svg class="icon" aria-hidden="true"><use href="#i-fwd"/></svg></button>
               <span class="time" id="time-cur">00:00</span>
-              <input type="range" id="seek" class="seek" min="0" max="0" step="0.01" value="0" aria-label="Seek" disabled>
+              <div class="wave" id="wave">
+                <canvas id="wave-canvas" aria-hidden="true"></canvas>
+                <input type="range" id="seek" class="seek" min="0" max="0" step="0.01" value="0" aria-label="Seek" disabled>
+              </div>
               <span class="time" id="time-dur">00:00</span>
               <label for="speed" class="sr-only">Playback speed</label>
               <select id="speed" class="speed" disabled>
@@ -228,13 +197,20 @@
               <button role="tab" type="button" id="tab-transcript" data-tab="transcript" aria-controls="panel-transcript" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>Transcript<span class="tab-count" id="seg-count" hidden></span></button>
             </div>
             <div role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" tabindex="0">
+              <div class="panel-toolbar" id="report-toolbar" hidden>
+                <button type="button" class="btn btn-ghost btn-sm" id="copy-md"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy as Markdown</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="download-md"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download .md</button>
+              </div>
               <div id="report"></div>
             </div>
             <div role="tabpanel" id="panel-transcript" aria-labelledby="tab-transcript" tabindex="0" hidden>
-              <div class="search search-sm" id="transcript-search-box" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                <label for="transcript-search" class="sr-only">Search transcript</label>
-                <input id="transcript-search" type="search" placeholder="Search transcript" autocomplete="off">
+              <div class="panel-toolbar" id="transcript-tools" hidden>
+                <div class="search search-sm">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                  <label for="transcript-search" class="sr-only">Search transcript</label>
+                  <input id="transcript-search" type="search" placeholder="Search transcript" autocomplete="off">
+                </div>
+                <label class="switch"><input type="checkbox" id="follow" checked><span class="switch-track" aria-hidden="true"></span>Follow playback</label>
               </div>
               <div id="transcript"></div>
             </div>
@@ -242,53 +218,108 @@
         </section>
       </div>
 
-        <section class="card assistant" id="assistant" aria-labelledby="chat-title">
-          <div class="card-head chat-head">
-            <div class="chat-title">
-              <span class="ai-avatar" aria-hidden="true"><svg class="icon"><use href="#i-sparkles"/></svg></span>
-              <div>
-                <h2 id="chat-title">AI assistant</h2>
-                <p class="muted small">Answers come from the indexed transcript, with evidence.</p>
-              </div>
+      <section class="card assistant" id="assistant" aria-labelledby="chat-title">
+        <div class="card-head chat-head">
+          <div class="chat-title">
+            <span class="ai-avatar" aria-hidden="true"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+            <div>
+              <h2 id="chat-title">AI assistant</h2>
+              <p class="muted small">Answers come from the indexed transcript, with evidence.</p>
             </div>
-            <button id="clear-chat" class="btn btn-ghost btn-sm" type="button" disabled>Clear chat</button>
           </div>
+          <button id="clear-chat" class="btn btn-ghost btn-sm" type="button" disabled>Clear chat</button>
+        </div>
 
-          <div class="chat-body">
-            <div class="chat-empty" id="chat-empty">
-              <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
-              <h3>Ask anything about this meeting</h3>
-              <p class="muted small">Index the recording first. Each question is answered on its own, and the chat clears when you switch recordings or reload.</p>
-            </div>
-            <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="chat-body">
+          <div class="chat-empty" id="chat-empty">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+            <h3>Ask anything about this meeting</h3>
+            <p class="muted small">Index the recording first. Each question is answered on its own, and the chat clears when you switch recordings or reload.</p>
           </div>
+          <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        </div>
 
-          <div id="suggestions" class="suggestions" aria-label="Suggested questions">
-            <button class="suggestion" type="button" data-question="What was discussed in this meeting?" disabled>Summarize meeting</button>
-            <button class="suggestion" type="button" data-question="What action items were discussed?" disabled>Action items</button>
-            <button class="suggestion" type="button" data-question="What decisions were made?" disabled>Decisions</button>
-            <button class="suggestion" type="button" data-question="What technologies were discussed?" disabled>Technologies</button>
+        <div id="suggestions" class="suggestions" aria-label="Suggested questions">
+          <button class="suggestion" type="button" data-question="What was discussed in this meeting?" disabled>Summarize meeting</button>
+          <button class="suggestion" type="button" data-question="What action items were discussed?" disabled>Action items</button>
+          <button class="suggestion" type="button" data-question="What decisions were made?" disabled>Decisions</button>
+          <button class="suggestion" type="button" data-question="What technologies were discussed?" disabled>Technologies</button>
+        </div>
+
+        <form id="ask-form" class="composer">
+          <label for="question" class="sr-only">Question about the selected recording</label>
+          <textarea id="question" maxlength="1000" rows="1" required placeholder="Ask about your recording…" disabled></textarea>
+          <div class="composer-bar">
+            <label class="composer-k" for="top-k">Evidence chunks
+              <select id="top-k" disabled>
+                <option value="1">1</option>
+                <option value="3" selected>3</option>
+                <option value="5">5</option>
+                <option value="10">10</option>
+              </select>
+            </label>
+            <span class="char-count" id="char-count">0 / 1000</span>
+            <button id="ask" class="send-btn" type="submit" aria-label="Ask AI" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
           </div>
-
-          <form id="ask-form" class="composer">
-            <label for="question" class="sr-only">Question about the selected recording</label>
-            <textarea id="question" maxlength="1000" rows="1" required placeholder="Ask about your recording…" disabled></textarea>
-            <div class="composer-bar">
-              <label class="composer-k" for="top-k">Evidence chunks
-                <select id="top-k" disabled>
-                  <option value="1">1</option>
-                  <option value="3" selected>3</option>
-                  <option value="5">5</option>
-                  <option value="10">10</option>
-                </select>
-              </label>
-              <span class="char-count" id="char-count">0 / 1000</span>
-              <button id="ask" class="send-btn" type="submit" aria-label="Ask AI" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
-            </div>
-          </form>
-        </section>
+        </form>
+      </section>
     </main>
   </div>
+</div>
+
+<!-- New recording: record from the microphone or upload a WAV. -->
+<dialog class="dialog" id="capture-dialog" aria-labelledby="capture-title">
+  <div class="dialog-head">
+    <div>
+      <h2 id="capture-title">New recording</h2>
+      <p class="muted small">Record from your microphone or upload a WAV file.</p>
+    </div>
+    <button type="button" class="icon-btn" id="capture-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dialog-body">
+    <article class="panel record-card" id="record-card">
+      <div class="card-head">
+        <div>
+          <h3>Record a meeting</h3>
+          <p class="muted">Mono PCM WAV · 16 kHz · 16-bit · up to 5 minutes</p>
+        </div>
+        <span class="rec-badge" id="rec-badge" hidden><span class="rec-dot" aria-hidden="true"></span>REC</span>
+      </div>
+      <div class="recorder">
+        <button id="start" class="mic-btn" type="button" aria-label="Start recording"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+        <div class="recorder-meta">
+          <div class="timer"><span id="timer">00:00</span><small id="timer-limit">/ 05:00</small></div>
+          <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
+          <p id="capture-info" class="muted small" role="status">Microphone is off.</p>
+        </div>
+        <button id="stop" class="btn btn-danger" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="card-head">
+        <div>
+          <h3>Upload a recording</h3>
+          <p class="muted">Compatible WAV files up to 25 MiB. You can also drop a file anywhere on the page.</p>
+        </div>
+      </div>
+      <label class="dropzone" id="dropzone" for="file">
+        <span class="dropzone-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+        <span class="dropzone-text"><strong>Drag &amp; drop a WAV file</strong><span>or <span class="link-like">browse your computer</span></span></span>
+        <input id="file" type="file" accept=".wav,audio/wav,audio/x-wav" class="sr-only">
+      </label>
+      <div class="file-row" id="file-row" hidden>
+        <span class="file-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+        <div class="file-text"><strong id="file-name"></strong><span id="file-info" class="muted small">No file selected.</span></div>
+        <button id="file-clear" class="icon-btn" type="button" aria-label="Remove selected file"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <button id="upload" class="btn btn-primary btn-block" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Upload recording</button>
+    </article>
+  </div>
+</dialog>
+
+<div class="drop-overlay" id="drop-overlay" hidden>
+  <div class="drop-overlay-inner"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><strong>Drop the WAV file to upload</strong></div>
 </div>
 
 <div class="toasts" id="toasts"></div>
