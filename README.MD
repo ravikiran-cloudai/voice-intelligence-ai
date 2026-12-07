@@ -1,0 +1,159 @@
+# Voice Intelligence AI
+
+Turn meeting recordings into searchable, evidence-backed insights.
+Record or upload a meeting, get a transcript, an AI-generated meeting report
+(summary, decisions, action items, risks, open questions), and ask questions
+about the meeting in a chat. Every answer cites the transcript segments it came from.
+
+![Voice Intelligence AI dashboard](docs/images/dashboard.png)
+
+*The dashboard: recording library, mic capture and upload, processing pipeline,
+audio player, and the AI assistant answering with evidence citations.*
+
+---
+
+## Features
+
+- **Capture:** record from the microphone in the browser (mono 16 kHz WAV, up to 5 minutes) or drag and drop a WAV file.
+- **Transcribe:** speech to text with **Azure Speech**, split into time-stamped segments with speaker IDs.
+- **Analyze:** **Gemini** via **LangChain** produces a structured meeting report: summary, decisions, action items (owner and deadline), risks and open questions. Every item links back to the transcript segments that support it.
+- **Ask (RAG):** the transcript is chunked, embedded and indexed in **Pinecone**. Questions are answered only from retrieved evidence, with citations and clickable timestamps that play the audio from that moment.
+- **Persist:** recordings, transcripts and reports are stored in **MongoDB Atlas**.
+- **Dashboard:** vanilla HTML/CSS/JS with light and dark themes, a searchable library, a responsive layout and notifications.
+
+## How it works
+
+```
+ Browser (dashboard)
+   │  record / upload WAV
+   ▼
+ FastAPI ──► Azure Speech ──► Transcript (segments + timestamps)
+   │                              │
+   │                              ├──► Gemini + LangChain ──► Meeting report
+   │                              │
+   │                              └──► Chunk ─► Pinecone (embed + index)
+   │
+   ├──► MongoDB Atlas (recordings, transcripts, reports)
+   │
+   └──► Ask: question ─► Pinecone retrieve ─► Gemini answer + citations
+```
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| API | FastAPI, Uvicorn, Pydantic |
+| Speech to text | Azure Speech |
+| LLM | Google Gemini (`google-genai`, `langchain-google-genai`) |
+| Orchestration | LangChain |
+| Vector search | Pinecone |
+| Database | MongoDB Atlas (`pymongo`) |
+| Frontend | HTML, CSS, vanilla JavaScript (no framework) |
+
+## API overview
+
+All routes are listed with interactive docs at `/docs` once the server is running.
+
+| Method | Route | Purpose |
+|---|---|---|
+| `POST` | `/persisted/upload` | Upload a WAV recording |
+| `GET` | `/persisted` | List recordings |
+| `GET` | `/persisted/{id}` | Get one recording |
+| `POST` | `/persisted/{id}/transcribe` | Transcribe with Azure Speech |
+| `GET` | `/persisted/{id}/transcript` | Get the saved transcript |
+| `POST` | `/persisted/{id}/analyze` | Generate the meeting report |
+| `GET` | `/persisted/{id}/report` | Get the saved report |
+| `POST` | `/persisted/{id}/index` | Chunk and index the transcript in Pinecone |
+| `POST` | `/persisted/{id}/retrieve` | Retrieve the most relevant chunks |
+| `POST` | `/persisted/{id}/ask` | Ask a question (RAG answer + citations) |
+| `GET` | `/persisted/{id}/audio` | Stream the saved audio |
+| `GET` | `/health` | Health check |
+
+## Getting started
+
+### 1. Prerequisites
+
+- Python 3.10+
+- Accounts and keys for Azure Speech, Google Gemini, MongoDB Atlas and Pinecone
+
+### 2. Install
+
+```bash
+git clone git@github.com:ravikiran-cloudai/voice-intelligence-ai.git
+cd voice-intelligence-ai
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Configure
+
+Create a `.env` file in the project root. It is git-ignored, so never commit it.
+
+```env
+APP_NAME=Voice Intelligence AI
+APP_VERSION=0.1.0
+APP_ENV=development
+MAX_UPLOAD_MB=25
+
+AZURE_SPEECH_KEY=
+AZURE_SPEECH_REGION=
+AZURE_SPEECH_ENDPOINT=
+AZURE_SPEECH_MODEL=
+AZURE_SPEECH_API_VERSION=
+
+GOOGLE_API_KEY=
+GEMINI_MODEL=
+SUMMARY_PROMPT_VERSION=
+
+MONGODB_URI=
+MONGODB_DATABASE=
+
+PINECONE_API_KEY=
+PINECONE_INDEX_NAME=
+PINECONE_CLOUD=
+PINECONE_REGION=
+PINECONE_EMBEDDING_MODEL=
+PINECONE_EMBEDDING_DIMENSION=
+PINECONE_METRIC=
+PINECONE_NAMESPACE=
+```
+
+### 4. Run
+
+```bash
+uvicorn app.main:app --reload
+```
+
+- Dashboard: <http://127.0.0.1:8000/dashboard/>
+- API docs: <http://127.0.0.1:8000/docs>
+
+### 5. Try it
+
+1. Upload `samples/sample_meeting.wav` (or record yourself).
+2. Click **Transcribe**, then **Analyze**, then **Index for AI chat**.
+3. Ask a question in the AI assistant, for example *"What action items were discussed?"*.
+4. Open an evidence source and click a timestamp to hear that moment.
+
+## Project structure
+
+```
+app/
+  api/          FastAPI routers (recordings, persistence, RAG, playback)
+  analysis/     LangChain chains, prompts, transcript chunking
+  providers/    Azure Speech, Gemini and Pinecone clients
+  services/     Business logic (persistence, RAG, Q&A, audio)
+  db/           MongoDB client, indexes and repositories
+  schemas/      Pydantic models (transcript, report, Q&A, ...)
+  main.py       App entry point; serves the dashboard at /dashboard
+frontend/       Dashboard (HTML, CSS, vanilla JS)
+samples/        Sample meeting audio
+tests/          Demo and integration scripts
+docs/images/    README screenshots
+```
+
+## Security notes
+
+- Cloud credentials stay on the backend. The browser only talks to this API.
+- `.env`, local audio storage and virtual environments are excluded by `.gitignore`.
+- Intended for local development with authorized test audio.

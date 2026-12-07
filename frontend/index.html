@@ -16,7 +16,7 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -104,6 +104,7 @@
     <p id="status" class="sr-only" role="status" aria-live="polite"></p>
 
     <main id="main" class="content">
+      <div class="main-stack">
       <div class="grid grid-top">
 
         <section class="card library" id="library" aria-labelledby="library-title">
@@ -165,7 +166,6 @@
         </section>
       </div>
 
-      <div class="grid grid-main">
         <section class="card workspace" id="workspace" aria-labelledby="ws-title">
           <div class="empty-state" id="ws-empty">
             <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
@@ -240,6 +240,7 @@
             </div>
           </div>
         </section>
+      </div>
 
         <section class="card assistant" id="assistant" aria-labelledby="chat-title">
           <div class="card-head chat-head">
@@ -286,7 +287,6 @@
             </div>
           </form>
         </section>
-      </div>
     </main>
   </div>
 </div>
