@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Voice Intelligence AI</title>
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (() => {
+      let theme = 'light';
+      try {
+        theme = localStorage.getItem('vi-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- Icon sprite: one stroke style for every icon in the app. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M13 7l5 5-5 5M6 7l5 5-5 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-triangle" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v4M17 17h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h6M8 12h6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V10M11 20V4M17 20v-7M3 20h18"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-list-check" viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+      <div class="brand-text"><strong>Voice Intelligence</strong><small>Meeting intelligence workspace</small></div>
+      <button class="icon-btn sidebar-close" id="nav-close" type="button" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      <span class="nav-label">Workspace</span>
+      <a href="#library" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Recording library<span class="nav-count" id="nav-count">0</span></a>
+      <a href="#capture" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Record &amp; upload</a>
+      <a href="#workspace" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Meeting analysis</a>
+      <a href="#assistant" class="nav-link" data-nav><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>AI assistant</a>
+      <span class="nav-label">Developer</span>
+      <a href="/docs" class="nav-link" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>API docs<svg class="icon icon-sm nav-ext" aria-hidden="true"><use href="#i-external"/></svg></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="health" id="health" data-state="pending"><span class="dot" aria-hidden="true"></span><span id="health-text">Connecting to backend…</span></div>
+      <p class="fineprint">Local development only · Use authorized test audio · Cloud credentials stay in the backend.</p>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="nav-open" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-title">
+        <h1>Meeting workspace</h1>
+        <p id="topbar-sub">Record, analyze, listen and ask questions about your meetings.</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="activity" id="activity" hidden><span class="spinner" aria-hidden="true"></span><span id="activity-text"></span></div>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      </div>
+      <div class="progress" id="progress" hidden><span></span></div>
+    </header>
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <main id="main" class="content">
+      <div class="grid grid-top">
+
+        <section class="card library" id="library" aria-labelledby="library-title">
+          <div class="card-head">
+            <div>
+              <h2 id="library-title">Recording library</h2>
+              <p class="muted" id="library-count">Loading recordings…</p>
+            </div>
+            <button id="refresh" class="btn btn-ghost btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+          </div>
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <label for="search" class="sr-only">Search recordings</label>
+            <input id="search" type="search" placeholder="Search by file name or recording ID" autocomplete="off">
+          </div>
+          <ul class="rec-list" id="rec-list" aria-label="Recordings"></ul>
+          <div class="empty-mini" id="library-empty" hidden></div>
+        </section>
+
+        <section class="capture-col" id="capture" aria-label="Record and upload">
+          <article class="card record-card" id="record-card">
+            <div class="card-head">
+              <div>
+                <h2>Record a meeting</h2>
+                <p class="muted">Mono PCM WAV · 16 kHz · 16-bit · up to 5 minutes</p>
+              </div>
+              <span class="rec-badge" id="rec-badge" hidden><span class="rec-dot" aria-hidden="true"></span>REC</span>
+            </div>
+            <div class="recorder">
+              <button id="start" class="mic-btn" type="button" aria-label="Start recording"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+              <div class="recorder-meta">
+                <div class="timer"><span id="timer">00:00</span><small id="timer-limit">/ 05:00</small></div>
+                <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
+                <p id="capture-info" class="muted small" role="status">Microphone is off.</p>
+              </div>
+              <button id="stop" class="btn btn-danger" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Upload a recording</h2>
+                <p class="muted">Compatible WAV files up to 25 MiB</p>
+              </div>
+            </div>
+            <label class="dropzone" id="dropzone" for="file">
+              <span class="dropzone-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+              <span class="dropzone-text"><strong>Drag &amp; drop a WAV file</strong><span>or <span class="link-like">browse your computer</span></span></span>
+              <input id="file" type="file" accept=".wav,audio/wav,audio/x-wav" class="sr-only">
+            </label>
+            <div class="file-row" id="file-row" hidden>
+              <span class="file-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+              <div class="file-text"><strong id="file-name"></strong><span id="file-info" class="muted small">No file selected.</span></div>
+              <button id="file-clear" class="icon-btn" type="button" aria-label="Remove selected file"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            </div>
+            <button id="upload" class="btn btn-primary btn-block" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Upload recording</button>
+          </article>
+        </section>
+      </div>
+
+      <div class="grid grid-main">
+        <section class="card workspace" id="workspace" aria-labelledby="ws-title">
+          <div class="empty-state" id="ws-empty">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+            <h2>No recording selected</h2>
+            <p class="muted">Choose a recording from the library, or record or upload a new one to get started.</p>
+          </div>
+
+          <div id="ws-body" hidden>
+            <div class="ws-head">
+              <div class="ws-title">
+                <h2 id="ws-title"></h2>
+                <div class="chips" id="ws-meta"></div>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="copy-id" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy ID</button>
+            </div>
+
+            <ol class="pipeline" aria-label="Processing steps">
+              <li class="step" data-state="done">
+                <span class="step-icon"><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg></span>
+                <div class="step-text"><strong>Uploaded</strong><span>Saved to storage</span></div>
+              </li>
+              <li class="step" data-step="transcribe" data-state="todo">
+                <span class="step-icon"><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><span class="step-num">2</span><span class="spinner" aria-hidden="true"></span></span>
+                <div class="step-text"><strong>Transcribe</strong><span id="st-transcribe">Speech to text</span></div>
+                <button id="transcribe" class="btn btn-sm" type="button" disabled>Transcribe</button>
+              </li>
+              <li class="step" data-step="analyze" data-state="todo">
+                <span class="step-icon"><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><span class="step-num">3</span><span class="spinner" aria-hidden="true"></span></span>
+                <div class="step-text"><strong>Analyze</strong><span id="st-analyze">Summary, decisions, actions</span></div>
+                <button id="analyze" class="btn btn-sm" type="button" disabled>Analyze</button>
+              </li>
+              <li class="step" data-step="index" data-state="todo">
+                <span class="step-icon"><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><span class="step-num">4</span><span class="spinner" aria-hidden="true"></span></span>
+                <div class="step-text"><strong>Index for AI chat</strong><span id="st-index">Required before asking</span></div>
+                <button id="index" class="btn btn-sm" type="button" disabled>Index</button>
+              </li>
+            </ol>
+
+            <div class="player" id="player-box">
+              <audio id="player" preload="metadata"></audio>
+              <button id="play" class="play-btn" type="button" aria-label="Play" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+              <button id="back" class="icon-btn" type="button" aria-label="Back 10 seconds" title="Back 10 seconds" disabled><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <button id="fwd" class="icon-btn" type="button" aria-label="Forward 10 seconds" title="Forward 10 seconds" disabled><svg class="icon" aria-hidden="true"><use href="#i-fwd"/></svg></button>
+              <span class="time" id="time-cur">00:00</span>
+              <input type="range" id="seek" class="seek" min="0" max="0" step="0.01" value="0" aria-label="Seek" disabled>
+              <span class="time" id="time-dur">00:00</span>
+              <label for="speed" class="sr-only">Playback speed</label>
+              <select id="speed" class="speed" disabled>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+            <p id="audio-info" class="muted small player-info" role="status">Select a saved recording.</p>
+
+            <div class="tabs" role="tablist" aria-label="Recording views">
+              <button role="tab" type="button" id="tab-analysis" data-tab="analysis" aria-controls="panel-analysis" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Meeting analysis</button>
+              <button role="tab" type="button" id="tab-transcript" data-tab="transcript" aria-controls="panel-transcript" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>Transcript<span class="tab-count" id="seg-count" hidden></span></button>
+            </div>
+            <div role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" tabindex="0">
+              <div id="report"></div>
+            </div>
+            <div role="tabpanel" id="panel-transcript" aria-labelledby="tab-transcript" tabindex="0" hidden>
+              <div class="search search-sm" id="transcript-search-box" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <label for="transcript-search" class="sr-only">Search transcript</label>
+                <input id="transcript-search" type="search" placeholder="Search transcript" autocomplete="off">
+              </div>
+              <div id="transcript"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card assistant" id="assistant" aria-labelledby="chat-title">
+          <div class="card-head chat-head">
+            <div class="chat-title">
+              <span class="ai-avatar" aria-hidden="true"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+              <div>
+                <h2 id="chat-title">AI assistant</h2>
+                <p class="muted small">Answers come from the indexed transcript, with evidence.</p>
+              </div>
+            </div>
+            <button id="clear-chat" class="btn btn-ghost btn-sm" type="button" disabled>Clear chat</button>
+          </div>
+
+          <div class="chat-body">
+            <div class="chat-empty" id="chat-empty">
+              <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+              <h3>Ask anything about this meeting</h3>
+              <p class="muted small">Index the recording first. Each question is answered on its own, and the chat clears when you switch recordings or reload.</p>
+            </div>
+            <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+          </div>
+
+          <div id="suggestions" class="suggestions" aria-label="Suggested questions">
+            <button class="suggestion" type="button" data-question="What was discussed in this meeting?" disabled>Summarize meeting</button>
+            <button class="suggestion" type="button" data-question="What action items were discussed?" disabled>Action items</button>
+            <button class="suggestion" type="button" data-question="What decisions were made?" disabled>Decisions</button>
+            <button class="suggestion" type="button" data-question="What technologies were discussed?" disabled>Technologies</button>
+          </div>
+
+          <form id="ask-form" class="composer">
+            <label for="question" class="sr-only">Question about the selected recording</label>
+            <textarea id="question" maxlength="1000" rows="1" required placeholder="Ask about your recording…" disabled></textarea>
+            <div class="composer-bar">
+              <label class="composer-k" for="top-k">Evidence chunks
+                <select id="top-k" disabled>
+                  <option value="1">1</option>
+                  <option value="3" selected>3</option>
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                </select>
+              </label>
+              <span class="char-count" id="char-count">0 / 1000</span>
+              <button id="ask" class="send-btn" type="submit" aria-label="Ask AI" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+</body>
+</html>

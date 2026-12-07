@@ -1,0 +1,171 @@
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, Field
+from typing import Literal
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    print("I am in home function")
+    return {
+        "application": "Voice Intelligence AI",
+        "version": "1.0.0",
+    }
+
+@app.get("/health")
+def health_check():
+    print("I am in health_check function")
+    return {
+        "status": "healthy",
+        "message": "The application is running smoothly.",
+    }
+@app.get("/info")
+def info():
+    print("I am in info function")
+    return {
+        "application": "Voice Intelligence AI",
+        "version": "1.0.0",
+        "description": "A fast and efficient voice intelligence application."
+    }
+
+
+recordings = [
+    {
+        "id": 1,
+        "filename": "recording_1.wav",
+        "duration": 120,
+        "status": "Completed"
+    },
+    {
+        "id": 2,
+        "filename": "recording_2.wav",
+        "duration": 90,
+        "status": "Pending"
+    },
+    {
+        "id": 3,
+        "filename": "recording_3.wav",
+        "duration": 150,
+        "status": "In Progress"
+    },
+    {
+        "id": 4,
+        "filename": "recording_4.wav",
+        "duration": 200,
+        "status": "Completed"
+    },
+]
+
+@app.get("/recordings")
+def get_recordings(status: str | None = None):
+    if status is None:
+        return recordings
+
+    filtered_recordings =[]
+    for recording in recordings:
+        if recording["status"].lower() == status.lower():
+            filtered_recordings.append(recording)
+        # else:
+        #     raise HTTPException(status_code=400, detail="Invalid status value. Use 'Completed' or 'Pending'.")
+    return filtered_recordings
+
+
+@app.get("/recordings/{recording_id}")
+def get_recordings(recording_id: int):
+    print(f"I am in get_recordings function with ID: {recording_id}")
+    for recording in recordings:
+        if recording["id"] == recording_id:
+            return recording
+    raise HTTPException(status_code=404, detail="Recording not found")
+
+
+
+class RecordingCreate(BaseModel):
+    filename: str = Field(min_length=3, max_length=100, description="The filename must be between 3 and 100 characters long.")
+    duration: int = Field(gt=0, description="The duration must be a positive integer.")
+    status: Literal["Pending", "In Progress", "Completed"] = "Pending"
+    # Field(default="Pending", description="The status of the recording. Default is 'Pending'.")
+
+
+
+
+@app.post("/recordings", status_code=status.HTTP_201_CREATED)
+def create_reording(recording: RecordingCreate):
+    new_id = max((item["id"] for item in recordings), default=0) + 1
+    print(f"I am in create_reording function with ID: {new_id}")
+    new_recording = {
+        "id": new_id,
+        "filename": recording.filename,
+        "duration": recording.duration,
+        "status": recording.status
+    }
+
+    recordings.append(new_recording)
+
+    return new_recording
+
+
+class RecordingResponse(BaseModel):
+    id: int = Field(gt=0)
+    filename: str
+    status: Literal["Pending", "In Progress", "Completed"] = "Pending"
+    timestamp: str | None = None
+
+
+@app.get("/recordings1", response_model=list[RecordingResponse])
+def get_recordings(status: str | None = None):
+    if status is None:
+        return recordings
+
+    filtered_recordings = []
+    for recording in recordings:
+        if recording["status"].lower() == status.lower():
+            filtered_recordings.append(recording)
+
+    return filtered_recordings
+
+
+
+def find_recording(recording_id: int):
+    for recording in recordings:
+        if recording["id"] == recording_id:
+            return recording
+        
+    raise HTTPException(
+        status_code=404, 
+        detail="Recording not found"
+        )
+
+@app.get("/recordings2/{recording_id}", response_model=RecordingResponse)
+def get_recording(recording_id: int):
+    recording = find_recording(recording_id)
+    return recording
+
+
+class RecordingReplace(BaseModel):
+    filename: str = Field(min_length=3, max_length=100, description="The filename must be between 3 and 100 characters long.")
+    duration: int = Field(gt=0, description="The duration must be a positive integer.")
+
+class RecordingUpdate(BaseModel):
+    filename: str | None = Field(min_length=3, max_length=100, description="The filename must be between 3 and 100 characters long.")
+    duration: int | None = Field(gt=0, description="The duration must be a positive integer.")
+
+
+@app.put("/recordings/{recording_id}", response_model=RecordingResponse)
+def replace_recording(recording_id: int, data: RecordingReplace):
+    recording = find_recording(recording_id)
+    recording.update(data.model_dump())
+    return recording
+
+
+@app.patch("/recordings/{recording_id}", response_model=RecordingResponse)
+def update_recording(recording_id: int, data: RecordingUpdate):
+    recording = find_recording(recording_id)
+    recording.update(data.model_dump(exclude_unset=True))
+    return recording
+
+@app.delete("/recordings/{recording_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_recording(recording_id: int):
+    recording = find_recording(recording_id)
+    recordings.remove(recording)
+    return {"message": "Recording deleted successfully."}

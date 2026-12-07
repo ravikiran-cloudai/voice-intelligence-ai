@@ -1,0 +1,27 @@
+
+# API framework
+fastapi==0.165.0
+
+# ASGI server
+uvicorn==0.55.0
+
+# Data validation
+pydantic==2.14.4
+
+pydantic-settings==2.16.3
+
+python-multipart==0.0.34
+
+httpx==0.29.0
+
+google-genai==3.7.0
+
+langchain==1.5.2
+
+langchain-core==1.9.0
+
+langchain-google-genai==4.5.4
+
+pymongo==4.20.2
+
+pinecone==10.3.0
