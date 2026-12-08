@@ -39,7 +39,7 @@ src/
     ReportView.tsx    Meeting report: metrics, summary, decisions, actions, risks
     TranscriptView.tsx  Segments, search, follow-playback highlight
     Assistant.tsx     AI chat with suggested questions and evidence citations
-    CaptureDialog.tsx Microphone recording and WAV upload
+    CaptureDialog.tsx Microphone recording and audio upload
     Toasts.tsx        Notifications (context + portal)
     Icon.tsx          Inline SVG icon set
   lib/

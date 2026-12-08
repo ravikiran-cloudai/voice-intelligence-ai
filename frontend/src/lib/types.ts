@@ -120,3 +120,12 @@ export interface HealthResponse {
 /** app/schemas/retrieval.py · RetrievalRequest limits */
 export const QUESTION_MAX_LENGTH = 1000;
 export const TOP_K_OPTIONS = [1, 3, 5, 10] as const;
+
+/** app/services/audio.py · ALLOWED_EXTENSIONS (the server converts these to 16 kHz mono WAV) */
+export const AUDIO_EXTENSIONS = [
+  '.wav', '.mp3', '.m4a', '.aac', '.ogg', '.oga', '.opus',
+  '.flac', '.webm', '.wma', '.amr', '.3gp', '.mp4',
+] as const;
+
+/** Value for <input type="file" accept>: the extensions plus any audio MIME type. */
+export const AUDIO_ACCEPT = [...AUDIO_EXTENSIONS, 'audio/*'].join(',');

@@ -5,7 +5,7 @@ import {api, optional} from '@/lib/api';
 import {errorMessage, formatBytes, formatDate, formatTime, plural, scrollBehavior} from '@/lib/format';
 import {reportMarkdown} from '@/lib/markdown';
 import {MAX_SECONDS, startCapture, type CaptureSession} from '@/lib/recorder';
-import type {MeetingReport, StoredRecording, Transcript} from '@/lib/types';
+import {AUDIO_EXTENSIONS, type MeetingReport, type StoredRecording, type Transcript} from '@/lib/types';
 import {Assistant, type RunAction} from './Assistant';
 import {CaptureDialog} from './CaptureDialog';
 import {Icon, type IconName} from './Icon';
@@ -38,9 +38,13 @@ function readIndexed(): Set<string> {
   }
 }
 
-function validateWav(file: File) {
-  if (!/\.wav$/i.test(file.name) || file.size < 44 || file.size > MAX_UPLOAD_BYTES)
-    throw new Error('Select a WAV file between 44 bytes and 25 MiB');
+function validateAudio(file: File) {
+  const dot = file.name.lastIndexOf('.');
+  const extension = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
+  if (!(AUDIO_EXTENSIONS as readonly string[]).includes(extension))
+    throw new Error(`Unsupported file type. Use one of: ${AUDIO_EXTENSIONS.join(', ')}`);
+  if (file.size === 0) throw new Error('The selected file is empty.');
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error('The file is larger than 25 MiB. Try a compressed format such as MP3 or M4A.');
 }
 
 export function Dashboard() {
@@ -274,7 +278,7 @@ export function Dashboard() {
     const url = URL.createObjectURL(new Blob([reportMarkdown(selected, report)], {type: 'text/markdown'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${selected.original_filename.replace(/\.wav$/i, '')}-report.md`;
+    link.download = `${selected.original_filename.replace(/\.[^.]+$/, '')}-report.md`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -342,9 +346,9 @@ export function Dashboard() {
   // ---- Upload ----
   const pickFiles = (files: FileList | null) => {
     if (!files?.length) return;
-    if (files.length > 1) notify('Drop one WAV file at a time.', 'warning');
+    if (files.length > 1) notify('Drop one audio file at a time.', 'warning');
     try {
-      validateWav(files[0]);
+      validateAudio(files[0]);
       setFile(files[0]);
     } catch (error) {
       setFile(null);
@@ -354,7 +358,7 @@ export function Dashboard() {
 
   const upload = () => {
     if (!file) return;
-    void run('Uploading WAV…', async () => {
+    void run('Uploading and converting audio…', async () => {
       const r = await api.upload(file);
       setFile(null);
       setRecords(prev => [r, ...prev.filter(x => x.recording_id !== r.recording_id)]);
@@ -365,7 +369,7 @@ export function Dashboard() {
     });
   };
 
-  // Drop a WAV anywhere on the page: show an overlay, then open the dialog with it.
+  // Drop an audio file anywhere on the page: show an overlay, then open the dialog with it.
   const lockedRef = useRef(locked);
   const captureOpenRef = useRef(captureOpen);
   const pickRef = useRef(pickFiles);
@@ -610,7 +614,7 @@ export function Dashboard() {
         <div className="drop-overlay">
           <div className="drop-overlay-inner">
             <Icon name="upload" />
-            <strong>Drop the WAV file to upload</strong>
+            <strong>Drop the audio file to upload</strong>
           </div>
         </div>
       )}

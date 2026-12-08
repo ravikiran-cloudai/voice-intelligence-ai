@@ -5,7 +5,7 @@ from app.schemas.audio import AudioMetadata
 from app.services.audio import get_audio_metadata
 from app.schemas.recording import (RecordingCreate, RecordingResponse, RecordingReplace, RecordingUpdate)
 from app.schemas.audio import UploadedAudio
-from app.services.audio import ( save_wav_upload, UnsupportedAudio, UploadTooLarge, InvalidAudio )
+from app.services.audio import ( save_wav_upload, UnsupportedAudio, UploadTooLarge, InvalidAudio, ConverterUnavailable )
 from uuid import UUID
 from app.providers.mai_transcribe import (transcribe_wav, SpeechProviderError)
 from app.schemas.transcript import Transcript
@@ -208,6 +208,13 @@ def upload_recording(
 
         raise HTTPException(
             status_code=422,
+            detail=str(exc)
+        ) from exc
+
+    except ConverterUnavailable as exc:
+
+        raise HTTPException(
+            status_code=503,
             detail=str(exc)
         ) from exc
 

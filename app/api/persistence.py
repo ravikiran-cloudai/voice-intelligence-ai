@@ -21,7 +21,7 @@ from app.schemas.transcript import Transcript
 from app.schemas.report import MeetingReport
 
 from app.services.audio import (
-    UnsupportedAudio, UploadTooLarge, InvalidAudio
+    UnsupportedAudio, UploadTooLarge, InvalidAudio, ConverterUnavailable
 )
 
 from app.providers.mai_transcribe import SpeechProviderError
@@ -71,6 +71,9 @@ def map_errors():
 
     except InvalidAudio as exc:
         raise HTTPException(422, str(exc)) from exc
+
+    except ConverterUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
     except DuplicateKeyError as exc:
         raise HTTPException(409, "Duplicate record") from exc

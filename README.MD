@@ -15,7 +15,7 @@ with evidence citations (right).*
 
 ## Features
 
-- **Capture:** record from the microphone in the browser (mono 16 kHz WAV, up to 5 minutes) or drag and drop a WAV file.
+- **Capture:** record from the microphone in the browser (mono 16 kHz WAV, up to 5 minutes) or drag and drop an audio file (MP3, M4A, WAV, AAC, OGG, FLAC, WebM and more). Uploads are converted to 16 kHz mono WAV with ffmpeg.
 - **Transcribe:** speech to text with **Azure Speech**, split into time-stamped segments with speaker IDs.
 - **Analyze:** **Gemini** via **LangChain** produces a structured meeting report: summary, decisions, action items (owner and deadline), risks and open questions. Every item links back to the transcript segments that support it.
 - **Ask (RAG):** the transcript is chunked, embedded and indexed in **Pinecone**. Questions are answered only from retrieved evidence, with citations and clickable timestamps that play the audio from that moment.
@@ -26,9 +26,9 @@ with evidence citations (right).*
 
 ```
  Browser (dashboard)
-   │  record / upload WAV
+   │  record / upload audio (MP3, M4A, WAV, ...)
    ▼
- FastAPI ──► Azure Speech ──► Transcript (segments + timestamps)
+ FastAPI ──► ffmpeg (16 kHz mono WAV) ──► Azure Speech ──► Transcript (segments + timestamps)
    │                              │
    │                              ├──► Gemini + LangChain ──► Meeting report
    │                              │
@@ -44,6 +44,7 @@ with evidence citations (right).*
 | Layer | Technology |
 |---|---|
 | API | FastAPI, Uvicorn, Pydantic |
+| Audio conversion | ffmpeg (bundled via `imageio-ffmpeg`) |
 | Speech to text | Azure Speech |
 | LLM | Google Gemini (`google-genai`, `langchain-google-genai`) |
 | Orchestration | LangChain |
@@ -57,7 +58,7 @@ All routes are listed with interactive docs at `/docs` once the server is runnin
 
 | Method | Route | Purpose |
 |---|---|---|
-| `POST` | `/persisted/upload` | Upload a WAV recording |
+| `POST` | `/persisted/upload` | Upload an audio recording (converted to 16 kHz mono WAV) |
 | `GET` | `/persisted` | List recordings |
 | `GET` | `/persisted/{id}` | Get one recording |
 | `POST` | `/persisted/{id}/transcribe` | Transcribe with Azure Speech |
@@ -146,7 +147,7 @@ so the browser never needs CORS or credentials.
 
 ### 5. Try it
 
-1. Upload `samples/sample_meeting.wav` (or record yourself).
+1. Upload `samples/sample_meeting.wav`, `samples/sample_meeting.mp3` or `samples/sample_meeting.m4a` (or record yourself).
 2. Click **Process all** (or run **Transcribe**, **Analyze** and **Index for AI chat** one by one).
 3. Ask a question in the AI assistant, for example *"What action items were discussed?"*.
 4. Open an evidence source and click a timestamp to hear that moment.

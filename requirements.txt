@@ -25,3 +25,5 @@ langchain-google-genai==4.5.4
 pymongo==4.20.2
 
 pinecone==10.3.0
+
+imageio-ffmpeg==0.8.2

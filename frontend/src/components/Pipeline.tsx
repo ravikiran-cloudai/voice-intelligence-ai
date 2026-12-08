@@ -69,7 +69,7 @@ export function Pipeline({state, doneText, loading, disabled, onRun}: PipelinePr
           <strong>Uploaded</strong>
           <span>Saved to storage</span>
         </div>
-        <p className="step-desc">Keeps the original WAV so it can be played back and processed.</p>
+        <p className="step-desc">Converts the audio to 16 kHz mono WAV and saves it for playback and processing.</p>
         <span className="step-tech">Local storage + MongoDB Atlas</span>
       </li>
 

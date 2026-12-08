@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {formatBytes, formatTime} from '@/lib/format';
 import {MAX_SECONDS} from '@/lib/recorder';
+import {AUDIO_ACCEPT} from '@/lib/types';
 import {Icon} from './Icon';
 import {useToasts} from './Toasts';
 
@@ -58,7 +59,7 @@ export function CaptureDialog(props: CaptureDialogProps) {
       <div className="dialog-head">
         <div>
           <h2 id="capture-title">New recording</h2>
-          <p className="muted small">Record from your microphone or upload a WAV file.</p>
+          <p className="muted small">Record from your microphone or upload an audio file.</p>
         </div>
         <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
           <Icon name="x" />
@@ -106,7 +107,7 @@ export function CaptureDialog(props: CaptureDialogProps) {
           <div className="card-head">
             <div>
               <h3>Upload a recording</h3>
-              <p className="muted">Compatible WAV files up to 25 MiB. You can also drop a file anywhere on the page.</p>
+              <p className="muted">MP3, M4A, WAV, AAC, OGG, FLAC, WebM and more, up to 25 MiB. Converted to 16 kHz mono WAV automatically. You can also drop a file anywhere on the page.</p>
             </div>
           </div>
           <label
@@ -132,7 +133,7 @@ export function CaptureDialog(props: CaptureDialogProps) {
               <Icon name="upload" />
             </span>
             <span className="dropzone-text">
-              <strong>Drag &amp; drop a WAV file</strong>
+              <strong>Drag &amp; drop an audio file</strong>
               <span>
                 or <span className="link-like">browse your computer</span>
               </span>
@@ -140,7 +141,7 @@ export function CaptureDialog(props: CaptureDialogProps) {
             <input
               id="file"
               type="file"
-              accept=".wav,audio/wav,audio/x-wav"
+              accept={AUDIO_ACCEPT}
               className="sr-only"
               disabled={locked}
               onChange={e => {
