@@ -1,0 +1,85 @@
+// Same-origin API client. Next.js rewrites (next.config.ts) forward these paths
+// to the FastAPI backend, so no cloud credentials ever reach the browser.
+import type {
+  HealthResponse,
+  IndexResult,
+  MeetingReport,
+  QAResponse,
+  StoredRecording,
+  Transcript,
+} from './types';
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, options);
+  const raw = await response.text();
+  let data: unknown = null;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(
+      response.status,
+      typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? 'Request validation failed'
+          : `HTTP ${response.status}`,
+    );
+  }
+  if (data === null) throw new Error('Expected JSON response');
+  return data as T;
+}
+
+const path = (id: string, suffix = '') => `/persisted/${encodeURIComponent(id)}${suffix}`;
+
+export const api = {
+  health: () => request<HealthResponse>('/health'),
+
+  list: () => request<StoredRecording[]>('/persisted?limit=50'),
+
+  upload: (file: File) => {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return request<StoredRecording>('/persisted/upload', {method: 'POST', body});
+  },
+
+  transcript: (id: string) => request<Transcript>(path(id, '/transcript')),
+  report: (id: string) => request<MeetingReport>(path(id, '/report')),
+
+  transcribe: (id: string) => request<Transcript>(path(id, '/transcribe'), {method: 'POST'}),
+  analyze: (id: string) => request<MeetingReport>(path(id, '/analyze'), {method: 'POST'}),
+  index: (id: string) => request<IndexResult>(path(id, '/index'), {method: 'POST'}),
+
+  audioUrl: (id: string) => path(id, '/audio'),
+
+  ask: (id: string, question: string, top_k = 3) =>
+    request<QAResponse>(path(id, '/ask'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question, top_k}),
+    }),
+};
+
+/** Resolve to null when the resource does not exist yet (HTTP 404). */
+export async function optional<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}

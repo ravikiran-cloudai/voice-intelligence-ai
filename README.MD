@@ -20,7 +20,7 @@ with evidence citations (right).*
 - **Analyze:** **Gemini** via **LangChain** produces a structured meeting report: summary, decisions, action items (owner and deadline), risks and open questions. Every item links back to the transcript segments that support it.
 - **Ask (RAG):** the transcript is chunked, embedded and indexed in **Pinecone**. Questions are answered only from retrieved evidence, with citations and clickable timestamps that play the audio from that moment.
 - **Persist:** recordings, transcripts and reports are stored in **MongoDB Atlas**.
-- **Dashboard:** vanilla HTML/CSS/JS with light and dark themes, a searchable library, one-click *Process all*, a waveform player with a transcript that follows playback, Markdown export of the report, a responsive layout and notifications.
+- **Dashboard:** Next.js + React + TypeScript with light and dark themes, a searchable library, one-click *Process all*, a waveform player with a transcript that follows playback, Markdown export of the report, a responsive layout and notifications.
 
 ## How it works
 
@@ -49,7 +49,7 @@ with evidence citations (right).*
 | Orchestration | LangChain |
 | Vector search | Pinecone |
 | Database | MongoDB Atlas (`pymongo`) |
-| Frontend | HTML, CSS, vanilla JavaScript (no framework) |
+| Frontend | Next.js (App Router), React, TypeScript |
 
 ## API overview
 
@@ -75,6 +75,7 @@ All routes are listed with interactive docs at `/docs` once the server is runnin
 ### 1. Prerequisites
 
 - Python 3.10+
+- Node.js 20.9+ (for the Next.js frontend)
 - Accounts and keys for Azure Speech, Google Gemini, MongoDB Atlas and Pinecone
 
 ### 2. Install
@@ -85,6 +86,10 @@ cd voice-intelligence-ai
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+
+cd frontend
+npm install
+cd ..
 ```
 
 ### 3. Configure
@@ -122,17 +127,27 @@ PINECONE_NAMESPACE=
 
 ### 4. Run
 
+Start the backend and the frontend in two terminals:
+
 ```bash
+# Terminal 1: FastAPI backend (port 8000)
 uvicorn app.main:app --reload
+
+# Terminal 2: Next.js frontend (port 3000)
+cd frontend
+npm run dev
 ```
 
-- Dashboard: <http://127.0.0.1:8000/dashboard/>
+- Dashboard: <http://localhost:3000>
 - API docs: <http://127.0.0.1:8000/docs>
+
+The frontend proxies `/persisted/*`, `/health` and `/docs` to the backend (see `frontend/next.config.ts`),
+so the browser never needs CORS or credentials.
 
 ### 5. Try it
 
 1. Upload `samples/sample_meeting.wav` (or record yourself).
-2. Click **Transcribe**, then **Analyze**, then **Index for AI chat**.
+2. Click **Process all** (or run **Transcribe**, **Analyze** and **Index for AI chat** one by one).
 3. Ask a question in the AI assistant, for example *"What action items were discussed?"*.
 4. Open an evidence source and click a timestamp to hear that moment.
 
@@ -147,7 +162,7 @@ app/
   db/           MongoDB client, indexes and repositories
   schemas/      Pydantic models (transcript, report, Q&A, ...)
   main.py       App entry point; serves the dashboard at /dashboard
-frontend/       Dashboard (HTML, CSS, vanilla JS)
+frontend/       Next.js + TypeScript dashboard (see frontend/README.md)
 samples/        Sample meeting audio
 tests/          Demo and integration scripts
 docs/images/    README screenshots

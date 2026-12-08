@@ -934,3 +934,18 @@ button.nav-link { width: 100%; border: 0; background: transparent; text-align: l
   .ws-actions { justify-content: flex-start; }
   #transcript { max-height: 70vh; }
 }
+
+/* Step cards explain themselves: what the step does and what powers it. */
+.step-desc { font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+.step-tech {
+  align-self: flex-start; padding: 2px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .01em;
+  background: var(--surface-3); color: var(--text-2);
+}
+.step[data-state="done"] .step-text span { color: var(--success); font-weight: 500; }
+.step[data-state="running"] .step-text span { color: var(--primary-text); font-weight: 500; }
+@media (max-width: 600px) {
+  .step { flex-wrap: wrap; }
+  .step-desc { flex-basis: 100%; order: 5; }
+  .step-tech { order: 6; }
+}
