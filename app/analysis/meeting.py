@@ -122,7 +122,7 @@ def build_meeting_report(transcript: Transcript,analysis: MeetingAnalysis,model:
 
         model=model,
 
-        prompt_version="v1",
+        prompt_version=settings.analysis_prompt_version,
 
         transcript_sha256=transcript_fingerprint(
             transcript

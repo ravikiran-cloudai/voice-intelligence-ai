@@ -10,7 +10,6 @@ SUMMARY_PROMPTS = {
     "v2": "meeting_summary_v2.txt"
 }
 
-
 def load_summary_prompt(version: str) -> str:
 
     if version not in SUMMARY_PROMPTS:
@@ -30,12 +29,26 @@ def load_summary_prompt(version: str) -> str:
     return prompt
 
 
-def load_analysis_prompt() -> str:
+ANALYSIS_PROMPTS = {
+    "v1": "meeting_analysis_v1.txt",
+    "v2": "meeting_analysis_v2.txt"
+}
 
-    path = PROMPT_DIR / "meeting_analysis_v1.txt"
+
+def load_analysis_prompt(version: str) -> str:
+
+    if version not in ANALYSIS_PROMPTS:
+        raise ValueError(
+            f"Unknown analysis prompt version: {version}"
+        )
+
+    path = PROMPT_DIR / ANALYSIS_PROMPTS[version]
 
     prompt = path.read_text(
         encoding="utf-8"
     ).strip()
+
+    if not prompt:
+        raise ValueError("Analysis prompt file is empty")
 
     return prompt

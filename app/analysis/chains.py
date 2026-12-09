@@ -90,7 +90,7 @@ def build_structured_chain(model):
         ("system", "{instructions}"),
         ("human", "{transcript}")
     ]).partial(
-        instructions=load_analysis_prompt()
+        instructions=load_analysis_prompt(settings.analysis_prompt_version)
     )
 
     structured_model = model.with_structured_output(

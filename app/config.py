@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Prompt settings
     summary_prompt_version: Literal["v1", "v2"] = "v2"
+    analysis_prompt_version: Literal["v1", "v2"] = "v1"
+    max_reports_per_recording: int = Field(default=3, ge=1)
 
     #MongoDB configuration
     mongodb_uri: SecretStr = SecretStr("mongodb://127.0.0.1:27017")

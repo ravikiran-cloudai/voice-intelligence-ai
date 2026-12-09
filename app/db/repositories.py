@@ -188,3 +188,30 @@ class AnalysisRepository:
         return MeetingReport.model_validate(
             doc["report"]
         )
+
+
+    def prune(
+        self,
+        recording_id: UUID,
+        keep: int
+    ) -> int:
+        """Delete all but the newest `keep` reports of one recording. Returns how many were deleted."""
+
+        old_ids = [
+            doc["_id"]
+            for doc in self.collection.find(
+                {"recording_id": str(recording_id)},
+                {"_id": 1},
+                sort=[
+                    ("report.created_at", -1),
+                    ("_id", -1)
+                ]
+            ).skip(keep)
+        ]
+
+        if not old_ids:
+            return 0
+
+        return self.collection.delete_many(
+            {"_id": {"$in": old_ids}}
+        ).deleted_count

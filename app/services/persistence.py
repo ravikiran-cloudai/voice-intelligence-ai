@@ -162,7 +162,7 @@ def analyze_saved(recording_id: UUID):
         and cached.transcript_sha256
             == transcript_fingerprint(transcript)
         and cached.model == settings.gemini_model
-        and cached.prompt_version == "v1"
+        and cached.prompt_version == settings.analysis_prompt_version
     ):
 
         return cached
@@ -171,7 +171,15 @@ def analyze_saved(recording_id: UUID):
 
     repo.create(recording_id, report)
 
+    try:
+        deleted = repo.prune(recording_id, keep=settings.max_reports_per_recording)
+        if deleted:
+            logger.info("Pruned %d old report(s) for %s", deleted, recording_id)
+    except PyMongoError:
+        logger.warning("Could not prune old reports for %s", recording_id, exc_info=True)
+
     return report
+
 
 
 def require_latest_report(recording_id: UUID):
