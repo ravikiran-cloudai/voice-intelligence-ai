@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "text": "The River District convened a special meeting to review proposed Resolution 2026-2 regarding a grant application to Great Outdoors Colorado to close a remaining $1.6 million funding gap for the Shoshone Water Rights Preservation effort. Chief of Strategy Amy Moyer presented the application requirements, which include board approval, designating signing authority to Andy, and including the City of Glenwood Springs and Mesa County as co-applicants ahead of the December 8th deadline. The Great Outdoors Colorado board is scheduled to consider the full funding request at their meeting in February 2027.",
+    "evidence_segment_ids": [
+      2,
+      3
+    ]
+  },
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Prepare a resolution to act as a co-applicant for the consent agenda on December 3rd",
+      "owner": "City of Glenwood Springs staff",
+      "deadline": "December 3rd",
+      "evidence_segment_ids": [
+        3
+      ]
+    },
+    {
+      "task": "Prepare a resolution to be considered by the Mesa County Board of County Commissioners at their meeting on December 8th",
+      "owner": "Mesa County staff",
+      "deadline": "December 8th",
+      "evidence_segment_ids": [
+        3
+      ]
+    },
+    {
+      "task": "Submit the grant application for up to $1.6 million to Great Outdoors Colorado",
+      "owner": "River District staff",
+      "deadline": "December 8th",
+      "evidence_segment_ids": [
+        2,
+        3
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "text": "A remaining $1.6 million funding gap exists for the Shoshone Water Rights Preservation effort that relies on securing grant funding from Great Outdoors Colorado.",
+      "evidence_segment_ids": [
+        2,
+        3
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "text": "Will the board approve Resolution 2026-2 supporting the Great Outdoors Colorado grant application and designating Andy to sign the future agreement?",
+      "evidence_segment_ids": [
+        2,
+        3
+      ]
+    },
+    {
+      "text": "Will the Great Outdoors Colorado board approve the River District's full application and $1.6 million funding request at their February 2027 meeting?",
+      "evidence_segment_ids": [
+        3
+      ]
+    },
+    {
+      "text": "Will the City of Glenwood Springs and the Mesa County Board of County Commissioners approve their respective co-applicant resolutions?",
+      "evidence_segment_ids": [
+        3
+      ]
+    }
+  ]
+}
