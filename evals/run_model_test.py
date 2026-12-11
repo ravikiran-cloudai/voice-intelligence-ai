@@ -10,6 +10,7 @@ from app.db.client import get_database
 from app.db.repositories import RecordingRepository, TranscriptRepository
 from app.analysis.chains import analyze_structured
 from app.schemas.transcript import Transcript
+from app.providers.gemini import EXTRA_TAGS
 
 # Test data: transcripts saved here once, so experiments run without MongoDB.
 DATA_DIR = Path("evals/data")
@@ -57,6 +58,7 @@ def analyze_with_retry(transcript, attempts: int = 4):
 
 
 def main() -> None:
+    EXTRA_TAGS.append("eval")
     parser = argparse.ArgumentParser()
     parser.add_argument("recording", help="first characters of the recording_id, e.g. 9cfe2a73")
     parser.add_argument("--models", nargs="+", default=[settings.gemini_model])

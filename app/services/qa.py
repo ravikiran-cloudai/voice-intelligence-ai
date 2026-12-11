@@ -141,7 +141,7 @@ def generate_draft(
     from app.providers.gemini import (
         get_chat_model,
         to_provider_error,
-        tracing_callbacks,
+        trace_config,
     )
 
     from app.analysis.chains import check_completion
@@ -196,7 +196,7 @@ def generate_draft(
 
         result = (prompt | model).invoke(
             {"payload": payload},
-            config={"callbacks": tracing_callbacks()}
+            config=trace_config("qa")
         )
 
         if not isinstance(result, dict) or not isinstance(

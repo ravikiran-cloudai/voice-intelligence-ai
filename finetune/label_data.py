@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.analysis.meeting import validate_references, validate_transcript
 from app.config import settings
+from app.providers.gemini import EXTRA_TAGS
 from app.schemas.transcript import Transcript
 from evals.run_model_test import analyze_with_retry
 
@@ -52,6 +53,7 @@ def main() -> None:
     args = parser.parse_args()
 
     # Only inside this script: the app's .env is untouched.
+    EXTRA_TAGS.append("labelling")
     settings.gemini_model = TEACHER_MODEL
     settings.analysis_prompt_version = PROMPT_VERSION
 

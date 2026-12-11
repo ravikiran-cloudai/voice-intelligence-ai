@@ -168,3 +168,23 @@ def tracing_callbacks() -> list:
 
     from langfuse.langchain import CallbackHandler
     return [CallbackHandler()]
+
+
+# Scripts add their own tag here, e.g. "labelling" or "eval", so their
+# calls can be told apart from real app usage.
+EXTRA_TAGS: list[str] = []
+
+
+def trace_config(name: str, *tags: str) -> dict:
+    """LangChain config for one Gemini call: tracing callback, trace name and tags.
+
+    The tags reach both Langfuse and LangSmith. Every call is also tagged with
+    the model and the app environment, so you can filter by them.
+    """
+    all_tags = [name, *tags, settings.gemini_model, settings.app_env, *EXTRA_TAGS]
+    return {
+        "callbacks": tracing_callbacks(),
+        "run_name": name,
+        "tags": all_tags,
+        "metadata": {"langfuse_trace_name": name},
+    }

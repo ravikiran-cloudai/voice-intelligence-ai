@@ -14,7 +14,7 @@ from app.analysis.prompts import load_summary_prompt
 from app.schemas.transcript import Transcript
 from app.schemas.analysis import MeetingAnalysis
 from app.analysis.prompts import load_analysis_prompt
-from app.providers.gemini import (get_chat_model, GeminiProviderError, to_provider_error, tracing_callbacks)
+from app.providers.gemini import (get_chat_model, GeminiProviderError, to_provider_error, trace_config)
 logger = logging.getLogger(__name__)
 
 
@@ -64,7 +64,7 @@ def summarize_with_chain(transcript: Transcript) -> str:
 
     text = chain.invoke(
         {"transcript": payload},
-        config={"callbacks": tracing_callbacks()}
+        config=trace_config("summary", f"prompt-{settings.summary_prompt_version}")
     ).strip()
     
     return text
@@ -119,7 +119,7 @@ def analyze_structured(transcript: Transcript) -> MeetingAnalysis:
     try:
         return chain.invoke(
             {"transcript": payload},
-            config={"callbacks": tracing_callbacks()}
+            config=trace_config("analyze", f"prompt-{settings.analysis_prompt_version}")
         )
     except GeminiProviderError:
         raise
