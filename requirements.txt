@@ -27,3 +27,5 @@ pymongo==4.20.2
 pinecone==10.3.0
 
 imageio-ffmpeg==0.8.2
+
+langfuse==5.3.0

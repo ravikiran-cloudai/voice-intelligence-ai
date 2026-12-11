@@ -11,11 +11,10 @@ from langchain_core.runnables import RunnableLambda
 
 from app.config import settings
 from app.analysis.prompts import load_summary_prompt
-from app.providers.gemini import (get_chat_model, GeminiProviderError)
 from app.schemas.transcript import Transcript
 from app.schemas.analysis import MeetingAnalysis
 from app.analysis.prompts import load_analysis_prompt
-
+from app.providers.gemini import (get_chat_model, GeminiProviderError, to_provider_error, tracing_callbacks)
 logger = logging.getLogger(__name__)
 
 
@@ -64,7 +63,8 @@ def summarize_with_chain(transcript: Transcript) -> str:
 
 
     text = chain.invoke(
-        {"transcript": payload}
+        {"transcript": payload},
+        config={"callbacks": tracing_callbacks()}
     ).strip()
     
     return text
@@ -115,9 +115,15 @@ def analyze_structured(transcript: Transcript) -> MeetingAnalysis:
             get_chat_model()
         )
 
-    
-    return chain.invoke(
-            {"transcript": payload}
+
+    try:
+        return chain.invoke(
+            {"transcript": payload},
+            config={"callbacks": tracing_callbacks()}
         )
+    except GeminiProviderError:
+        raise
+    except Exception as exc:
+        raise to_provider_error(exc) from exc
 
 

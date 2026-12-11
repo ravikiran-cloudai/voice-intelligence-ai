@@ -1,4 +1,4 @@
-
+import os
 import httpx
 from google import genai
 from google.genai import errors, types
@@ -13,6 +13,44 @@ class GeminiProviderError(RuntimeError):
     def __init__(self, status_code: int, detail: str):
         super().__init__(detail)
         self.status_code = status_code
+
+
+# Gemini's HTTP status -> (status our API returns, message the user sees)
+GEMINI_ERRORS = {
+    400: (502, "Gemini rejected the request"),
+    401: (503, "Gemini API key is invalid"),
+    403: (503, "Gemini API key has no access to this model"),
+    404: (503, "Gemini model not found. Check GEMINI_MODEL"),
+    429: (503, "Gemini quota exceeded. Try again later or check your plan"),
+    500: (502, "Gemini internal error"),
+    503: (503, "Gemini is overloaded. Try again in a minute"),
+    504: (504, "Gemini request timed out"),
+}
+
+
+def to_provider_error(exc: BaseException) -> GeminiProviderError:
+    """Turn any error from a Gemini call into a clear GeminiProviderError.
+
+    LangChain wraps Google's errors in its own classes (for example a 429
+    becomes GoogleRateLimitError), so walk the __cause__ chain to find the
+    original error and its HTTP status.
+    """
+    cause: BaseException | None = exc
+    while cause is not None:
+        if isinstance(cause, GeminiProviderError):
+            return cause
+        if isinstance(cause, httpx.TimeoutException):
+            return GeminiProviderError(504, "Gemini timed out")
+        if isinstance(cause, httpx.RequestError):
+            return GeminiProviderError(502, "Gemini unreachable")
+        if isinstance(cause, errors.APIError):
+            status, detail = GEMINI_ERRORS.get(
+                cause.code, (502, f"Gemini API error ({cause.code})")
+            )
+            return GeminiProviderError(status, detail)
+        cause = cause.__cause__
+
+    return GeminiProviderError(502, "Gemini call failed")
 
 
 
@@ -123,3 +161,10 @@ def get_chat_model() -> ChatGoogleGenerativeAI:
     )
 
 
+def tracing_callbacks() -> list:
+    """Langfuse tracing callback when its keys are set; otherwise none (tracing off)."""
+    if not (os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY")):
+        return []
+
+    from langfuse.langchain import CallbackHandler
+    return [CallbackHandler()]

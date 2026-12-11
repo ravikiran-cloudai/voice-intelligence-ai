@@ -5,7 +5,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import SecretStr
 from typing import Literal
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Copy .env into os.environ, so libraries that read the environment
+# directly (like LangSmith) can see their settings too.
+load_dotenv(BASE_DIR / ".env")
 
 class Settings(BaseSettings):
     app_name: str = Field(env="APP_NAME")
@@ -35,6 +41,8 @@ class Settings(BaseSettings):
     #Pinecone configuration
     pinecone_api_key: SecretStr | None = Field(default=None, validation_alias="PINECONE_API_KEY")
     pinecone_index: str = Field(validation_alias="PINECONE_INDEX_NAME")
+
+
 
 settings = Settings()
 

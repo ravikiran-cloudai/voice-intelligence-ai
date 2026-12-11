@@ -38,3 +38,7 @@ dist/
 # Large sample audio (keep locally, too big for git)
 samples/sample-speech-10m.wav
 samples/sample-speech-5m.wav
+
+# Fine-tuning data (downloaded / generated)
+finetune/raw/
+finetune/data/

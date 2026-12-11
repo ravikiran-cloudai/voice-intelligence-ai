@@ -134,16 +134,14 @@ def generate_draft(
     context: str
 ) -> AnswerDraft:
 
-    import httpx
-    from google.genai import errors
-
     from langchain_core.messages import AIMessage
 
     from langchain_core.prompts import ChatPromptTemplate
 
     from app.providers.gemini import (
         get_chat_model,
-        GeminiProviderError
+        to_provider_error,
+        tracing_callbacks,
     )
 
     from app.analysis.chains import check_completion
@@ -196,9 +194,10 @@ def generate_draft(
 
     try:
 
-        result = (prompt | model).invoke({
-            "payload": payload
-        })
+        result = (prompt | model).invoke(
+            {"payload": payload},
+            config={"callbacks": tracing_callbacks()}
+        )
 
         if not isinstance(result, dict) or not isinstance(
             result.get("raw"), AIMessage
@@ -227,49 +226,17 @@ def generate_draft(
         return result["parsed"]
 
 
-    except (QAError, GeminiProviderError):
+    except QAError:
         raise
-
-    except httpx.TimeoutException as exc:
-
-        raise QAError(
-            504, "Gemini timed out"
-        ) from exc
-
-    except errors.APIError as exc:
-
-        print(
-            f"Gemini API error: "
-            f"code={exc.code}, "
-            f"status={exc.status}"
-        )
-
-        if exc.code == 429:
-
-            raise QAError(
-                503, "Gemini quota exceeded"
-            ) from exc
-
-        if exc.code == 503:
-
-            raise QAError(
-                503, "Gemini temporarily overloaded"
-            ) from exc
-
-        if exc.code == 504:
-
-            raise QAError(
-                504, "Gemini request timed out"
-            ) from exc
-
-        raise QAError(
-            502, "Gemini API error"
-        ) from exc
 
     except Exception as exc:
 
+        # Works for every Gemini error, including the ones LangChain wraps
+        # (429 quota, 503 overloaded, 504 timeout, invalid key, ...).
+        error = to_provider_error(exc)
+
         raise QAError(
-            502, "QA generation failed"
+            error.status_code, str(error)
         ) from exc
 
 
