@@ -17,6 +17,7 @@ from app.guardrails.errors import GuardrailError
 from app.guardrails.input_checks import check_question
 
 from app.guardrails.pii import redact_data
+from app.guardrails.output_checks import check_answer
 
 class QAError(RuntimeError):
 
@@ -303,6 +304,12 @@ def ask_recording(
             question,
             context
         )
+
+        # Guardrail: check Gemini's answer before it reaches the user.
+        try:
+            draft = check_answer(draft)
+        except GuardrailError as exc:
+            raise QAError(exc.status_code, f"Answer blocked: {exc.reason}") from exc
 
 
     return finalize_answer(
