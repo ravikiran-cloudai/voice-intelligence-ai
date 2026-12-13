@@ -3,7 +3,8 @@ import logging
 import httpx
 
 from google.genai import errors
-
+import json
+from app.guardrails.pii import redact_data
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -53,7 +54,7 @@ def build_summary_chain(model, version: str):
 
 def summarize_with_chain(transcript: Transcript) -> str:
 
-    payload = transcript.model_dump_json()
+    payload = json.dumps(redact_data(transcript.model_dump(mode="json")), ensure_ascii=False)
 
 
     chain = build_summary_chain(
@@ -109,7 +110,7 @@ def build_structured_chain(model):
 
 def analyze_structured(transcript: Transcript) -> MeetingAnalysis:
 
-    payload = transcript.model_dump_json()
+    payload = json.dumps(redact_data(transcript.model_dump(mode="json")), ensure_ascii=False)
 
     chain = build_structured_chain(
             get_chat_model()

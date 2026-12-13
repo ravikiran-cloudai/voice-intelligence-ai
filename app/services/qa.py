@@ -16,6 +16,7 @@ from app.schemas.transcript import Transcript
 from app.guardrails.errors import GuardrailError
 from app.guardrails.input_checks import check_question
 
+from app.guardrails.pii import redact_data
 
 class QAError(RuntimeError):
 
@@ -189,10 +190,10 @@ def generate_draft(
         ) from exc
 
 
-    payload = json.dumps({
+    payload = json.dumps(redact_data({
         "question": question,
         "chunks": json.loads(context)
-    }, ensure_ascii=False)
+    }), ensure_ascii=False)
 
 
     try:
