@@ -16,6 +16,8 @@ from app.schemas.transcript import Transcript
 from app.schemas.analysis import MeetingAnalysis
 from app.analysis.prompts import load_analysis_prompt
 from app.providers.gemini import (get_chat_model, GeminiProviderError, to_provider_error, trace_config)
+from app.guardrails.transcript_checks import neutralize_data
+
 logger = logging.getLogger(__name__)
 
 
@@ -54,7 +56,9 @@ def build_summary_chain(model, version: str):
 
 def summarize_with_chain(transcript: Transcript) -> str:
 
-    payload = json.dumps(redact_data(transcript.model_dump(mode="json")), ensure_ascii=False)
+    payload = json.dumps(
+    neutralize_data(redact_data(transcript.model_dump(mode="json"))),
+    ensure_ascii=False,)
 
 
     chain = build_summary_chain(
@@ -110,7 +114,9 @@ def build_structured_chain(model):
 
 def analyze_structured(transcript: Transcript) -> MeetingAnalysis:
 
-    payload = json.dumps(redact_data(transcript.model_dump(mode="json")), ensure_ascii=False)
+    payload = json.dumps(
+        neutralize_data(redact_data(transcript.model_dump(mode="json"))),
+        ensure_ascii=False,)
 
     chain = build_structured_chain(
             get_chat_model()
