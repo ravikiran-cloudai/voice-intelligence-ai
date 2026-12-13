@@ -7,8 +7,6 @@ from fastapi import HTTPException
 from app.db.client import get_database
 from app.api.persistence import router as persistence_router
 from app.api.rag import router as rag_router
-from pathlib import Path
-from fastapi.staticfiles import StaticFiles
 from app.api.playback import router as playback_router
 from app.guardrails.rate_limit import limiter, rate_limit_handler
 from slowapi.errors import RateLimitExceeded
@@ -85,20 +83,3 @@ def database_health():
         "status": "healthy",
         "database": "mongodb"
     }
-
-
-FRONTEND_DIR = (
-    Path(__file__).resolve().parent.parent
-    / "frontend"
-)
-
-app.mount(
-    "/dashboard",
-    StaticFiles(
-        directory=FRONTEND_DIR,
-        html=True
-    ),
-    name="dashboard"
-)
-
-
