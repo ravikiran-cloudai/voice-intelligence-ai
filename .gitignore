@@ -42,3 +42,4 @@ samples/sample-speech-5m.wav
 # Fine-tuning data (downloaded / generated)
 finetune/raw/
 finetune/data/
+
