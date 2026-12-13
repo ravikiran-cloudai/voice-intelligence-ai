@@ -1,13 +1,19 @@
 name: Backend image
 
-# Shown in the Actions list: "Release v1.0.0" for a version tag, "Test main" for a branch push
-run-name: ${{ startsWith(github.ref, 'refs/tags/') && format('Release {0}', github.ref_name) || format('Test {0}', github.ref_name) }}
+# Shown in the Actions list: "Release v1.0.1" for a release, "Test main" for everything else
+run-name: ${{ inputs.version && format('Release v{0}', inputs.version) || format('Test {0}', github.ref_name) }}
 
 on:
   push:
-    branches: [main]          # every push to main: run the tests only
-    tags: ["v*.*.*"]          # a version tag like v1.0.0: tests, then build, push and deploy
-  workflow_dispatch:          # adds a "Run workflow" button in the Actions tab (tests only)
+    branches: [main]          # every push to main: tests only
+  pull_request:
+    branches: [main]          # every pull request into main: tests only
+  workflow_dispatch:          # the "Run workflow" button in the Actions tab
+    inputs:
+      version:
+        description: "Version to release, like 1.0.1 (leave empty to run the tests only)"
+        required: false
+        type: string
 
 env:
   IMAGE: ravikirancloudai/voice-intelligence-api
@@ -39,36 +45,47 @@ jobs:
         run: python -m pytest tests/test_guardrails.py -q -p no:warnings
 
   release:
-    needs: test                                   # only if the tests passed
-    if: startsWith(github.ref, 'refs/tags/v')     # only for version tags, never for plain pushes
+    needs: test                                  # only if the tests passed
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
     runs-on: ubuntu-latest
+    environment:
+      name: production                           # deployment history + optional approval (Settings > Environments)
+    permissions:
+      contents: write                            # allows creating the git tag and the GitHub Release
+    concurrency:
+      group: release                             # never two releases at the same time
+      cancel-in-progress: false
     steps:
+      - name: Check the release was started from main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases must be started from main (this run used $GITHUB_REF_NAME)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0                          # full history, needed for the main check
+          fetch-depth: 0                         # full history and tags, to check the version is new
 
-      - name: Check the tagged commit is on main
-        run: |
-          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "OK: $GITHUB_REF_NAME ($GITHUB_SHA) is on main"
-          else
-            echo "::error::$GITHUB_REF_NAME points to a commit that is not on main. Merge it into main first."
-            exit 1
-          fi
-
-      - name: Work out the image tags
+      - name: Check the version
         id: tags
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"          # v1.0.0 -> 1.0.0
-          SHORT_SHA="${GITHUB_SHA::7}"            # first 7 characters, as GitHub shows it
+          VERSION="${VERSION#v}"                 # accept "1.0.1" or "v1.0.1"
           if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Tag $GITHUB_REF_NAME is not like v1.2.3"
+            echo "::error::Version '$VERSION' is not like 1.2.3"
             exit 1
           fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::v$VERSION already exists. Versions are never reused - choose the next number."
+            exit 1
+          fi
+          SHORT_SHA="${GITHUB_SHA::7}"           # first 7 characters, as GitHub shows it
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "image=$IMAGE:$VERSION" >> "$GITHUB_OUTPUT"
           echo "tags=$IMAGE:$VERSION,$IMAGE:sha-$SHORT_SHA-v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Will push: $IMAGE:$VERSION and $IMAGE:sha-$SHORT_SHA-v$VERSION"
+          echo "Releasing v$VERSION from main @ $SHORT_SHA"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -90,6 +107,18 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Create the git tag and GitHub Release
+        # Only after the image is pushed, so a version tag always has a matching image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tags.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes \
+            --notes "Docker image: $IMAGE:$VERSION"
 
       - name: Deploy this exact version to Render
         env:
