@@ -10,13 +10,19 @@ from app.api.rag import router as rag_router
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from app.api.playback import router as playback_router
-
+from app.guardrails.rate_limit import limiter, rate_limit_handler
+from slowapi.errors import RateLimitExceeded
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Voice Intelligence AI API",
 )
+
+
+# Rate limiting: the limiter, and a 429 response when a limit is exceeded.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
 
 app.include_router(recordings_router)
 app.include_router(samples_router)

@@ -30,14 +30,20 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   }
 
   if (!response.ok) {
-    const detail = (data as { detail?: unknown } | null)?.detail;
+    const body = data as { detail?: unknown; error?: unknown } | null;
+    const detail = body?.detail;
+    // The rate limiter (slowapi) replies with {"error": "..."} instead of {"detail": "..."}.
+    const rateLimited =
+      response.status === 429
+        ? `Too many requests${typeof body?.error === 'string' ? ` (${body.error})` : ''}. Please wait a minute and try again.`
+        : null;
     throw new ApiError(
       response.status,
       typeof detail === 'string'
         ? detail
         : Array.isArray(detail)
           ? 'Request validation failed'
-          : `HTTP ${response.status}`,
+          : rateLimited ?? `HTTP ${response.status}`,
     );
   }
   if (data === null) throw new Error('Expected JSON response');

@@ -12,7 +12,7 @@ from pymongo.errors import (
 )
 
 from pydantic import ValidationError
-
+from app.guardrails.rate_limit import limiter, ANALYZE_LIMIT
 from app.db.client import get_database
 from app.db.repositories import RecordingRepository
 
@@ -27,7 +27,8 @@ from app.services.audio import (
 from app.providers.mai_transcribe import SpeechProviderError
 from app.providers.gemini import GeminiProviderError
 from app.analysis.meeting import MeetingReportError
-
+from fastapi import APIRouter, HTTPException
+from starlette.requests import Request
 from app.services.persistence import (
     PersistenceError,
     upload_saved,
@@ -161,12 +162,13 @@ def get_transcript(recording_id: UUID):
     "/{recording_id}/analyze",
     response_model=MeetingReport
 )
-def analyze(recording_id: UUID):
+
+@limiter.limit(ANALYZE_LIMIT)
+def analyze(request: Request, recording_id: UUID):
 
     with map_errors():
 
         return analyze_saved(recording_id)
-
 
 @router.get(
     "/{recording_id}/report",

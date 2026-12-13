@@ -1,7 +1,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from app.guardrails.rate_limit import limiter, ASK_LIMIT
 
 from pinecone.exceptions import PineconeException
 
@@ -18,6 +18,8 @@ from app.services.rag import (
 )
 
 from app.schemas.qa import QAResponse
+from fastapi import APIRouter, HTTPException
+from starlette.requests import Request
 
 
 router = APIRouter(
@@ -105,9 +107,11 @@ from app.services.qa import (
     "/{recording_id}/ask",
     response_model=QAResponse
 )
+@limiter.limit(ASK_LIMIT)
 def ask_api(
+    request: Request,
     recording_id: UUID,
-    request: RetrievalRequest
+    body: RetrievalRequest
 ):
 
     with map_errors():
@@ -116,8 +120,8 @@ def ask_api(
 
             return ask_recording(
                 recording_id,
-                request.question,
-                request.top_k
+                body.question,
+                body.top_k
             )
 
         except QAError as exc:

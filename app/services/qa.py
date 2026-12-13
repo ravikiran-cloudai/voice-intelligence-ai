@@ -13,6 +13,9 @@ from app.schemas.qa import (
 from app.schemas.retrieval import RetrievedChunk
 from app.schemas.transcript import Transcript
 
+from app.guardrails.errors import GuardrailError
+from app.guardrails.input_checks import check_question
+
 
 class QAError(RuntimeError):
 
@@ -264,6 +267,13 @@ def ask_recording(
         raise QAError(
             422, "Invalid question or top_k"
         )
+
+
+    # Guardrail: block unsafe or junk questions before Pinecone and Gemini are called.
+    try:
+        question = check_question(question)
+    except GuardrailError as exc:
+        raise QAError(exc.status_code, f"Question blocked: {exc.reason}") from exc
 
 
     hits = retrieve_chunks(
