@@ -2,8 +2,8 @@
 .git
 venv
 .venv
-__pycache__
-*.pyc
+**/__pycache__
+**/*.pyc
 frontend
 storage
 evals

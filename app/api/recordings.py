@@ -76,7 +76,6 @@ def get_recordings(status: str | None = None):
 
 @router.get("/recordings/{recording_id}")
 def get_recordings(recording_id: int):
-    print(f"I am in get_recordings function with ID: {recording_id}")
     for recording in recordings:
         if recording["id"] == recording_id:
             return recording
@@ -90,7 +89,6 @@ def get_recordings(recording_id: int):
 @router.post("/recordings", status_code=status.HTTP_201_CREATED)
 def create_reording(recording: RecordingCreate):
     new_id = max((item["id"] for item in recordings), default=0) + 1
-    print(f"I am in create_reording function with ID: {new_id}")
     new_recording = {
         "id": new_id,
         "filename": recording.filename,

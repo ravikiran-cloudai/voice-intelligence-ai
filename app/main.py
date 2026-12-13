@@ -30,17 +30,15 @@ app.include_router(playback_router)
 
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def home():
-    print("I am in home function")
     return {
-        "application": "Voice Intelligence AI",
-        "version": "1.0.0",
+        "application": settings.app_name,
+        "version": settings.app_version,
     }
 
 @app.get("/health")
 def health_check():
-    print("I am in health_check function")
     return {
         "status": "healthy",
         "message": "The application is running smoothly.",
@@ -48,10 +46,9 @@ def health_check():
 
 @app.get("/info")
 def info():
-    print("I am in info function")
     return {
-        "application": "Voice Intelligence AI",
-        "version": "1.0.0",
+        "application": settings.app_name,
+        "version": settings.app_version,
         "description": "A fast and efficient voice intelligence application."
     }
 
