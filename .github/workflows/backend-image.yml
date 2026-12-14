@@ -112,7 +112,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Scan the image with Trivy (stop on fixable HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0
         with:
           image-ref: ${{ steps.tags.outputs.image }}
           scanners: vuln,secret
@@ -123,7 +123,7 @@ jobs:
           exit-code: "1"                          # any finding fails this step, so nothing is pushed or deployed
 
       - name: Second scan with Grype (stop on fixable HIGH/CRITICAL)
-        uses: anchore/scan-action@v6
+        uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e   # v6.5.1
         with:
           image: ${{ steps.tags.outputs.image }}
           only-fixed: true          # ignore problems that have no fix yet
