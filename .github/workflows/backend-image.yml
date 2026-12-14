@@ -160,14 +160,30 @@ jobs:
 
           Docker image: $IMAGE_REF"
 
-      - name: Deploy this exact version to Render
+      - name: Save the new image on Render and deploy it
+        # Render API (https://api-docs.render.com): PATCH the service's saved image, then trigger a deploy.
+        # The saved Image URL then always matches the latest release, so restarts never fall back to an old image.
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}          # secret: Render > Account Settings > API Keys
+          SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}              # not secret: srv-... (GitHub > Settings > Variables)
           IMG: docker.io/${{ steps.tags.outputs.image }}
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "No RENDER_DEPLOY_HOOK_URL secret yet - skipping deploy"
-          else
-            curl -fsS -X POST -G "$HOOK" --data-urlencode "imgURL=$IMG" > /dev/null
-            echo "Render deploy triggered for $IMG"
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "RENDER_API_KEY or RENDER_SERVICE_ID not set - skipping deploy"
+            exit 0
           fi
+          API=https://api.render.com/v1/services/$SERVICE_ID
+          AUTH="Authorization: Bearer $RENDER_API_KEY"
+
+          # 1. The image's owner must be the service's workspace: read it from the service
+          OWNER_ID=$(curl -fsS -H "$AUTH" "$API" | jq -r '.ownerId')
+
+          # 2. Save the new image on the service (Settings > Image URL); this alone does not deploy
+          jq -n --arg owner "$OWNER_ID" --arg img "$IMG" '{image: {ownerId: $owner, imagePath: $img}}' \
+            | curl -fsS -X PATCH -H "$AUTH" -H "Content-Type: application/json" --data @- "$API" > /dev/null
+
+          # 3. Deploy that exact image
+          jq -n --arg img "$IMG" '{imageUrl: $img}' \
+            | curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" --data @- "$API/deploys" > /dev/null
+
+          echo "Render: saved image and deploy started for $IMG"
