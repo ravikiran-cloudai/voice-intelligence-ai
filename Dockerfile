@@ -9,9 +9,16 @@ WORKDIR /app
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
+# Install the latest Debian security fixes
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Upgrade the packaging tools that come with the base image
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+
 COPY requirements.txt .
 
-RUN pip install --no-cache-dir -r requirements.txt
+# Install the app's libraries, then remove pip: the running app never needs it
+RUN pip install --no-cache-dir -r requirements.txt \
+ && pip uninstall -y pip
 
 COPY app ./app
 
