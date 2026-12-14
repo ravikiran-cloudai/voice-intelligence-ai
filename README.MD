@@ -162,6 +162,15 @@ LANGFUSE_BASE_URL=
 
 `APP_VERSION` is optional locally (it defaults to `dev`); release images set it automatically.
 
+**`CORS_ORIGINS`**: the websites allowed to call the API from a browser, separated by commas. If it isn't set, only `http://localhost:3000` is allowed.
+
+| Where | Value |
+|---|---|
+| Your PC (`.env`) | `http://localhost:3000` |
+| Render (Environment tab) | `https://voice.ravikiran.dpdns.org,https://voice-intelligence-ai.vercel.app,http://localhost:3000` |
+
+Write each address exactly as the browser shows it: with `https://` and no `/` at the end.
+
 ### 4. Run
 
 Start the backend and the frontend in two terminals:
