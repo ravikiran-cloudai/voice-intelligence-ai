@@ -1,0 +1,7 @@
+# Lint rules checked in CI (python -m ruff check .)
+# E9 = syntax errors, F = pyflakes (unused imports, undefined or duplicate names)
+target-version = "py311"
+extend-exclude = [".venv", "frontend", "storage"]
+
+[lint]
+select = ["E9", "F"]

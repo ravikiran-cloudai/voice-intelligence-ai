@@ -7,7 +7,8 @@ PROMPT_DIR = Path(__file__).resolve().parent
 
 SUMMARY_PROMPTS = {
     "v1": "meeting_summary_v1.txt",
-    "v2": "meeting_summary_v2.txt"
+    "v2": "meeting_summary_v2.txt",
+    "v3": "meeting_summary_v3.txt"
 }
 
 def load_summary_prompt(version: str) -> str:
@@ -31,7 +32,8 @@ def load_summary_prompt(version: str) -> str:
 
 ANALYSIS_PROMPTS = {
     "v1": "meeting_analysis_v1.txt",
-    "v2": "meeting_analysis_v2.txt"
+    "v2": "meeting_analysis_v2.txt",
+    "v3": "meeting_analysis_v3.txt"
 }
 
 

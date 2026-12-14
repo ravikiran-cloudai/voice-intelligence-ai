@@ -180,7 +180,7 @@ def generate_draft(
         )
 
 
-        model = get_chat_model().with_structured_output(
+        model = get_chat_model("qa").with_structured_output(
             AnswerDraft,
             method="json_schema",
             include_raw=True

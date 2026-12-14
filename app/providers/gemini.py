@@ -141,7 +141,16 @@ def summarize_transcript(transcript: Transcript) -> str:
 
 
 
-def get_chat_model() -> ChatGoogleGenerativeAI:
+# Per-feature output limits (cost control). Thinking tokens are billed as
+# output: None keeps the model's default thinking, a number caps it.
+FEATURE_LIMITS = {
+    "analyze": {"max_tokens": 4096, "thinking_budget": None},  # once per meeting, cached: quality first
+    "summary": {"max_tokens": 2048, "thinking_budget": None},
+    "qa":      {"max_tokens": 1024, "thinking_budget": 512},   # every question: keep it cheap
+}
+
+
+def get_chat_model(feature: str = "analyze") -> ChatGoogleGenerativeAI:
 
     key = settings.google_api_key
 
@@ -151,13 +160,19 @@ def get_chat_model() -> ChatGoogleGenerativeAI:
             503, "Gemini not configured"
         )
 
+    limits = FEATURE_LIMITS[feature]
+    extra = {}
+    if limits["thinking_budget"] is not None:
+        extra["thinking_budget"] = limits["thinking_budget"]
+
     return ChatGoogleGenerativeAI(
         model=settings.gemini_model,
         api_key=key.get_secret_value(),
         vertexai=False,
-        max_tokens=4096,
+        max_tokens=limits["max_tokens"],
         timeout=240,
-        max_retries=0
+        max_retries=0,
+        **extra,
     )
 
 

@@ -7,7 +7,7 @@ from app.schemas.recording import (RecordingCreate, RecordingResponse, Recording
 from app.schemas.audio import UploadedAudio
 from app.services.audio import ( save_wav_upload, UnsupportedAudio, UploadTooLarge, InvalidAudio, ConverterUnavailable )
 from uuid import UUID
-from app.providers.mai_transcribe import (transcribe_wav, SpeechProviderError)
+from app.providers.mai_transcribe import (transcribe_wav)
 from app.schemas.transcript import Transcript
 from app.providers.mai_transcribe import (transcribe_wav_segments)
 from app.providers.gemini import (summarize_transcript, GeminiProviderError)
@@ -15,7 +15,7 @@ from app.analysis.chains import summarize_with_chain
 from app.schemas.analysis import MeetingAnalysis
 from app.analysis.chains import analyze_structured
 from app.schemas.report import MeetingReport
-from app.analysis.meeting import (analyze_meeting,MeetingReportError)
+from app.analysis.meeting import (analyze_meeting)
 
 
 router = APIRouter(prefix="/recordings", tags=["Recordings"])
@@ -61,7 +61,7 @@ def find_recording(recording_id: int):
 
 
 @router.get("/recordings")
-def get_recordings(status: str | None = None):
+def list_demo_recordings(status: str | None = None):
     if status is None:
         return recordings
 
@@ -75,7 +75,7 @@ def get_recordings(status: str | None = None):
 
 
 @router.get("/recordings/{recording_id}")
-def get_recordings(recording_id: int):
+def get_demo_recording(recording_id: int):
     for recording in recordings:
         if recording["id"] == recording_id:
             return recording
@@ -103,7 +103,7 @@ def create_reording(recording: RecordingCreate):
 
 
 @router.get("/recordings1", response_model=list[RecordingResponse])
-def get_recordings(status: str | None = None):
+def list_demo_recordings_typed(status: str | None = None):
     if status is None:
         return recordings
 

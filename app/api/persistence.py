@@ -27,7 +27,6 @@ from app.services.audio import (
 from app.providers.mai_transcribe import SpeechProviderError
 from app.providers.gemini import GeminiProviderError
 from app.analysis.meeting import MeetingReportError
-from fastapi import APIRouter, HTTPException
 from starlette.requests import Request
 from app.services.persistence import (
     PersistenceError,

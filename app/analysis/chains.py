@@ -1,8 +1,6 @@
 
 import logging
-import httpx
 
-from google.genai import errors
 import json
 from app.guardrails.pii import redact_data
 from langchain_core.messages import AIMessage
@@ -19,6 +17,32 @@ from app.providers.gemini import (get_chat_model, GeminiProviderError, to_provid
 from app.guardrails.transcript_checks import neutralize_data
 
 logger = logging.getLogger(__name__)
+
+
+# Prompt versions that expect the compact "[id] S<speaker>: text" format.
+# v1/v2 keep the full JSON so old results can still be reproduced.
+COMPACT_VERSIONS = {"v3"}
+
+
+def compact_transcript(transcript: Transcript) -> str:
+    """One line per segment. Timestamps stay in MongoDB, not in the prompt (~55% fewer tokens)."""
+    lines = []
+    for s in transcript.segments:
+        speaker = f"S{s.speaker_id}" if s.speaker_id is not None else "S?"
+        text = " ".join(s.text.split())
+        lines.append(f"[{s.segment_id}] {speaker}: {text}")
+    return "\n".join(lines)
+
+
+def transcript_payload(transcript: Transcript, version: str) -> str:
+    """Redact PII and neutralise injected instructions, then format for the prompt version."""
+    if version in COMPACT_VERSIONS:
+        return neutralize_data(redact_data(compact_transcript(transcript)))
+    return json.dumps(
+        neutralize_data(redact_data(transcript.model_dump(mode="json"))),
+        ensure_ascii=False,
+    )
+
 
 
 def build_summary_prompt(version: str) -> ChatPromptTemplate:
@@ -56,13 +80,11 @@ def build_summary_chain(model, version: str):
 
 def summarize_with_chain(transcript: Transcript) -> str:
 
-    payload = json.dumps(
-    neutralize_data(redact_data(transcript.model_dump(mode="json"))),
-    ensure_ascii=False,)
+    payload = transcript_payload(transcript, settings.summary_prompt_version)
 
 
     chain = build_summary_chain(
-        get_chat_model(),
+        get_chat_model("summary"),
         settings.summary_prompt_version
     )
 
@@ -114,12 +136,10 @@ def build_structured_chain(model):
 
 def analyze_structured(transcript: Transcript) -> MeetingAnalysis:
 
-    payload = json.dumps(
-        neutralize_data(redact_data(transcript.model_dump(mode="json"))),
-        ensure_ascii=False,)
+    payload = transcript_payload(transcript, settings.analysis_prompt_version)
 
     chain = build_structured_chain(
-            get_chat_model()
+            get_chat_model("analyze")
         )
 
 
