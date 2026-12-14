@@ -26,19 +26,20 @@ with evidence citations (right).*
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js (App Router), React, TypeScript, hosted on Vercel |
-| API | FastAPI, Uvicorn, Pydantic, slowapi (rate limits), CORS |
-| Audio conversion | FFmpeg (bundled via `imageio-ffmpeg`) |
-| Speech to text | Azure AI Speech |
-| LLM | Google Gemini (`langchain-google-genai`), LangChain |
-| Vector search | Pinecone |
-| Database | MongoDB Atlas (`pymongo`) |
-| Observability | Langfuse, LangSmith |
-| Tests and quality | pytest, evals (`evals/`), fine-tuning experiment (`finetune/`) |
-| Packaging and CI/CD | Docker, Docker Hub, GitHub Actions, Trivy, Grype |
-| Hosting | Render (backend), Vercel (frontend), DigitalPlat DNS |
+| Category | Tools | Used for |
+|---|---|---|
+| **Frontend** | ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white) | Meeting workspace UI; API client in `frontend/src/lib/api.ts`; hosted on Vercel |
+| **Backend** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat&logo=pydantic&logoColor=white) ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=flat&logo=ffmpeg&logoColor=white) | REST API, typed settings and schemas, audio conversion to 16 kHz WAV |
+| **AI** | ![Azure AI Speech](https://img.shields.io/badge/Azure%20AI%20Speech-0078D4?style=flat) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat&logo=googlegemini&logoColor=white) ![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=flat&logo=langchain&logoColor=white) | Speech to text with speakers; reports and answers with structured output |
+| **Data** | ![MongoDB Atlas](https://img.shields.io/badge/MongoDB%20Atlas-47A248?style=flat&logo=mongodb&logoColor=white) ![Pinecone](https://img.shields.io/badge/Pinecone-1B1B1B?style=flat) | Recordings, transcripts, versioned reports; vector search for RAG |
+| **Safety** | ![Guardrails module](https://img.shields.io/badge/Guardrails%20module-C92A2A?style=flat) ![slowapi](https://img.shields.io/badge/slowapi-495057?style=flat) | Rate limits, injection and PII defences, output checks |
+| **Observability** | ![Langfuse](https://img.shields.io/badge/Langfuse-E8590C?style=flat) ![LangSmith](https://img.shields.io/badge/LangSmith-1C3C3C?style=flat&logo=langchain&logoColor=white) | LLM traces, cost and latency |
+| **Quality** | ![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat&logo=pytest&logoColor=white) ![Colab](https://img.shields.io/badge/Colab-F9AB00?style=flat&logo=googlecolab&logoColor=black) ![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat&logo=huggingface&logoColor=black) | Tests, evals, fine-tuning experiment |
+| **Packaging** | ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white) ![Docker Hub](https://img.shields.io/badge/Docker%20Hub-2496ED?style=flat&logo=docker&logoColor=white) | One image per release, no secrets inside |
+| **CI/CD** | ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white) | Tests on push, release button, tags and Releases |
+| **Security scans** | ![Trivy](https://img.shields.io/badge/Trivy-1904DA?style=flat&logo=trivy&logoColor=white) ![Grype](https://img.shields.io/badge/Grype-0A3D62?style=flat) | Block fixable HIGH/CRITICAL CVEs and secrets before publishing |
+| **Hosting** | ![Render](https://img.shields.io/badge/Render-000000?style=flat&logo=render&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white) | Backend container; frontend site |
+| **Domain** | ![DigitalPlat DNS](https://img.shields.io/badge/DigitalPlat%20DNS-1971C2?style=flat) ![Let's Encrypt](https://img.shields.io/badge/Let%27s%20Encrypt-003A70?style=flat&logo=letsencrypt&logoColor=white) | voice.ravikiran.dpdns.org with automatic HTTPS |
 
 ## Features
 
