@@ -1,7 +1,10 @@
 name: Backend image
 
-# Shown in the Actions list: "Release v1.0.1" for a release, "Test main" for everything else
-run-name: ${{ inputs.version && format('Release v{0}', inputs.version) || format('Test {0}', github.ref_name) }}
+# Shown in the Actions list:
+#   release with notes -> "Release v1.0.6 : Fix HIGH CVEs found by Trivy"
+#   release, no notes  -> "Release v1.0.6"
+#   everything else    -> "Test main"
+run-name: "${{ inputs.version && format('Release v{0}{1}', inputs.version, inputs.notes && format(' : {0}', inputs.notes) || '') || format('Test {0}', github.ref_name) }}"   # quoted, because " : " inside would break YAML
 
 on:
   push:
@@ -12,6 +15,10 @@ on:
     inputs:
       version:
         description: "Version to release, like 1.0.1 (leave empty to run the tests only)"
+        required: false
+        type: string
+      notes:
+        description: "One-line note, e.g. the commit title (shown in the Actions list and the GitHub Release; empty = commit title on the Release page)"
         required: false
         type: string
 
@@ -141,12 +148,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.tags.outputs.version }}
           IMAGE_REF: ${{ steps.tags.outputs.image }}
+          NOTES: ${{ inputs.notes }}            # passed as a variable, never pasted into the script
         run: |
+          # No note typed? Use the title of the commit being released
+          NOTES="${NOTES:-$(git log -1 --format=%s "$GITHUB_SHA")}"
           gh release create "v$VERSION" \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --generate-notes \
-            --notes "Docker image: $IMAGE_REF"
+            --notes "$NOTES
+
+          Docker image: $IMAGE_REF"
 
       - name: Deploy this exact version to Render
         env:
