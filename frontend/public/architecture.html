@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Intelligence AI: Architecture and End-to-End Pipeline</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #d9dee8;
+    --blue: #3b5bdb; --blue-soft: #e7ecff; --green: #2b8a3e; --green-soft: #e6f6ea;
+    --amber: #b35c00; --amber-soft: #fff3e0; --red: #c92a2a; --red-soft: #ffecec;
+    --violet: #6741d9; --violet-soft: #f0ebff; --teal: #0b7285; --teal-soft: #e3f6f8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.hero { background: linear-gradient(135deg, #24305e, #3b5bdb); color: #fff; border-radius: 18px; padding: 32px; }
+  header.hero h1 { margin: 0 0 6px; font-size: 30px; }
+  header.hero p { margin: 4px 0; opacity: .92; max-width: 860px; }
+  .links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .links span { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); padding: 4px 10px; border-radius: 999px; font-size: 13px; }
+  nav.toc { margin: 18px 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a { text-decoration: none; color: var(--blue); background: var(--blue-soft); padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  section { margin-top: 36px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 16px; max-width: 900px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+
+  /* tool chip with logo */
+  .tool { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; margin: 2px 2px; }
+  .tool img, .tool .fb { width: 18px; height: 18px; flex: none; }
+  .fb { display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: -.3px; }
+
+  /* lanes diagram */
+  .lanes { display: grid; grid-template-columns: 1fr 34px 1.1fr 34px 1.5fr 34px 1.4fr; align-items: stretch; }
+  .lane { border-radius: 14px; padding: 14px; border: 2px solid; }
+  .lane h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; }
+  .lane.user { border-color: #adb5bd; background: #f8f9fa; }
+  .lane.edge { border-color: #000; background: #fafafa; }
+  .lane.api  { border-color: var(--violet); background: var(--violet-soft); }
+  .lane.ext  { border-color: var(--teal); background: var(--teal-soft); }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; margin-bottom: 9px; }
+  .box b { display: block; font-size: 14px; }
+  .box small { color: var(--muted); display: block; margin-top: 2px; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: #868e96; font-size: 22px; font-weight: 700; }
+  .arrow span { writing-mode: horizontal-tb; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+
+  /* horizontal pipeline */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; row-gap: 22px; padding: 14px 0 6px; }   /* wraps instead of scrolling; top padding keeps the number badges visible */
+  .step { flex: 1 1 140px; min-width: 0; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 12px; position: relative; }
+  .step .n { position: absolute; top: -11px; left: 12px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 8px; }
+  .step b { display: block; margin: 4px 0 4px; }
+  .step p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+  .step.gate { border-color: var(--red); background: var(--red-soft); }
+  .step.ok { border-color: var(--green); background: var(--green-soft); }
+  .step.ai { border-color: var(--violet); background: var(--violet-soft); }
+  .flow .arr { flex: 0 0 26px; display: flex; align-items: center; justify-content: center; color: #868e96; font-weight: 800; font-size: 20px; }
+  .guard { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--red); background: #fff; border: 1px dashed var(--red); border-radius: 6px; padding: 1px 6px; }
+
+  /* onion */
+  .onion { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .ring { border-radius: 12px; padding: 12px; font-size: 13px; border: 2px solid; background: #fff; }
+  .ring b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .ring.r { border-color: var(--red); } .ring.a { border-color: var(--amber); } .ring.v { border-color: var(--violet); background: var(--violet-soft); } .ring.g { border-color: var(--green); }
+  .ring code { font-size: 11.5px; }
+
+  /* grid of cards */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  .card li { margin: 3px 0; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+  .pill.g { background: var(--green-soft); color: var(--green); } .pill.a { background: var(--amber-soft); color: var(--amber); } .pill.b { background: var(--blue-soft); color: var(--blue); }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #eef1f7; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.cat { font-weight: 700; white-space: nowrap; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; background: #eef1f7; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  pre { background: #1d2330; color: #e9ecf5; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: 12.5px; }
+  .talk { background: #fff; border-left: 5px solid var(--blue); border-radius: 10px; padding: 14px 18px; }
+  .talk p { margin: 6px 0; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 960px) {
+    .lanes { grid-template-columns: 1fr; } .lanes .arrow { transform: rotate(90deg); height: 30px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; } .onion { grid-template-columns: 1fr 1fr; }
+  }
+  @media print { body { background: #fff; } .wrap { padding: 0; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Voice Intelligence AI</h1>
+  <p><b>Architecture and end-to-end pipeline.</b> Upload or record a meeting; the app converts and transcribes it with speaker labels, writes a structured meeting report with Gemini, indexes the transcript for search, and answers questions with evidence from the meeting (RAG). Guardrails sit around every AI call, and one release button tests, scans, publishes and deploys the backend.</p>
+  <div class="links">
+    <span>Frontend: https://voice.ravikiran.dpdns.org</span>
+    <span>API: https://voice-intelligence-api.onrender.com</span>
+    <span>Backend release: v1.0.7</span>
+  </div>
+  <p style="margin-top:12px">New to the project? Start with the <a href="pipeline-flow.html" style="color:#fff;font-weight:700">step-by-step flow</a>, then come back here for the big picture.</p>
+</header>
+
+<nav class="toc">
+  <a href="#tools">1. Tools used</a>
+  <a href="#system">2. System architecture</a>
+  <a href="#request">3. Request lifecycle</a>
+  <a href="#guardrails">4. Guardrails</a>
+  <a href="#cicd">5. CI/CD and security</a>
+  <a href="#quality">6. Evals, tests, fine-tuning, tracing</a>
+  <a href="#explain">7. How to explain it</a>
+  <a href="pipeline-flow.html" style="background:#2b8a3e;color:#fff">Step-by-step flow →</a>
+</nav>
+
+<!-- 1 ─────────────────────────────────────────────────────────── -->
+<section id="tools">
+  <h2>1. Tools used, by category</h2>
+  <table>
+    <thead><tr><th>Category</th><th>Tools</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td class="cat">Frontend</td><td><span class="tool" data-icon="nextdotjs">Next.js</span><span class="tool" data-icon="react">React</span><span class="tool" data-icon="typescript">TypeScript</span></td><td>Meeting workspace UI; API client in <code>frontend/src/lib/api.ts</code></td></tr>
+      <tr><td class="cat">Backend</td><td><span class="tool" data-icon="python">Python</span><span class="tool" data-icon="fastapi">FastAPI</span><span class="tool" data-icon="pydantic">Pydantic</span><span class="tool" data-icon="ffmpeg">FFmpeg</span></td><td>REST API, typed settings and schemas, audio conversion</td></tr>
+      <tr><td class="cat">AI</td><td><span class="tool" data-icon="" data-fb="Az" data-c="#0078d4">Azure AI Speech</span><span class="tool" data-icon="googlegemini">Gemini</span><span class="tool" data-icon="langchain">LangChain</span></td><td>Speech to text with speakers; reports and answers with structured output</td></tr>
+      <tr><td class="cat">Data</td><td><span class="tool" data-icon="mongodb">MongoDB Atlas</span><span class="tool" data-icon="" data-fb="Pc" data-c="#1b1b1b">Pinecone</span></td><td>Recordings, transcripts, versioned reports; vector search for RAG</td></tr>
+      <tr><td class="cat">Safety</td><td><span class="tool" data-icon="" data-fb="GR" data-c="#c92a2a">Guardrails module</span><span class="tool" data-icon="" data-fb="sl" data-c="#495057">slowapi</span></td><td>Rate limits, injection and PII defences, output checks</td></tr>
+      <tr><td class="cat">Observability</td><td><span class="tool" data-icon="" data-fb="Lf" data-c="#e8590c">Langfuse</span><span class="tool" data-icon="langchain">LangSmith</span></td><td>LLM traces, cost and latency</td></tr>
+      <tr><td class="cat">Quality</td><td><span class="tool" data-icon="pytest">pytest</span><span class="tool" data-icon="googlecolab">Colab</span><span class="tool" data-icon="huggingface">Hugging Face</span></td><td>Tests, evals, fine-tuning experiment</td></tr>
+      <tr><td class="cat">Packaging</td><td><span class="tool" data-icon="docker">Docker</span><span class="tool" data-icon="docker">Docker Hub</span></td><td>One image per release, no secrets inside</td></tr>
+      <tr><td class="cat">CI/CD</td><td><span class="tool" data-icon="github">GitHub</span><span class="tool" data-icon="githubactions">GitHub Actions</span></td><td>Tests on push, release button, tags and Releases</td></tr>
+      <tr><td class="cat">Security scans</td><td><span class="tool" data-icon="" data-fb="Tv" data-c="#1904da">Trivy</span><span class="tool" data-icon="" data-fb="Gr" data-c="#0a3d62">Grype</span></td><td>Block fixable HIGH/CRITICAL CVEs and secrets before publishing</td></tr>
+      <tr><td class="cat">Hosting</td><td><span class="tool" data-icon="render">Render</span><span class="tool" data-icon="vercel">Vercel</span></td><td>Backend container; frontend site</td></tr>
+      <tr><td class="cat">Domain</td><td><span class="tool" data-icon="" data-fb="DP" data-c="#1971c2">DigitalPlat DNS</span><span class="tool" data-icon="letsencrypt">Let's Encrypt</span></td><td>voice.ravikiran.dpdns.org with automatic HTTPS</td></tr>
+    </tbody>
+  </table>
+</section>
+
+
+<section id="system">
+  <h2>2. System architecture (what runs where)</h2>
+  <p class="lead">Four zones. The browser only talks to Vercel (pages) and Render (API). All keys live on Render; the frontend holds none.</p>
+  <div class="card">
+    <div class="lanes">
+      <div class="lane user">
+        <h3>User</h3>
+        <div class="box"><b>Browser</b><small>Record or upload audio, read the report, chat with the meeting</small></div>
+        <div class="box"><b>Custom domain</b><small>voice.ravikiran.dpdns.org</small>
+          <div><span class="tool" data-icon="" data-fb="DP" data-c="#1971c2">DigitalPlat DNS</span></div>
+          <small>CNAME → Vercel, TXT proves ownership, HTTPS by Let's Encrypt</small></div>
+      </div>
+      <div class="arrow"><span>→</span></div>
+      <div class="lane edge">
+        <h3>Frontend (Vercel)</h3>
+        <div class="box"><b>Next.js 16 + React 19</b>
+          <div><span class="tool" data-icon="nextdotjs">Next.js</span><span class="tool" data-icon="react">React</span><span class="tool" data-icon="typescript">TypeScript</span></div>
+          <small>Recording library, player, report view, AI assistant</small></div>
+        <div class="box"><b>Hosting</b><div><span class="tool" data-icon="vercel">Vercel</span></div>
+          <small>Rebuilds on every push to main. <code>NEXT_PUBLIC_API_URL</code> points the browser at Render.</small></div>
+      </div>
+      <div class="arrow"><span>→</span></div>
+      <div class="lane api">
+        <h3>Backend API (Render, Docker)</h3>
+        <div class="box"><b>FastAPI app</b>
+          <div><span class="tool" data-icon="fastapi">FastAPI</span><span class="tool" data-icon="python">Python 3.11</span><span class="tool" data-icon="pydantic">Pydantic</span></div>
+          <small><code>app/api</code> routes · <code>app/services</code> logic · <code>app/providers</code> cloud clients</small></div>
+        <div class="box"><b>Guardrails + CORS</b>
+          <small>Rate limits (slowapi), input checks, PII redaction, transcript sanitising, output checks; CORS allows only the two frontend origins</small></div>
+        <div class="box"><b>Audio pipeline</b><div><span class="tool" data-icon="ffmpeg">FFmpeg</span></div>
+          <small>Any format → 16 kHz mono WAV, max 25 MB</small></div>
+        <div class="box"><b>Container</b><div><span class="tool" data-icon="docker">Docker</span><span class="tool" data-icon="render">Render</span></div>
+          <small>Image <code>sha-&lt;commit&gt;-v&lt;version&gt;</code> from Docker Hub; health check <code>/health</code></small></div>
+      </div>
+      <div class="arrow"><span>→</span></div>
+      <div class="lane ext">
+        <h3>Cloud services</h3>
+        <div class="box"><b>Speech to text</b><div><span class="tool" data-icon="" data-fb="Az" data-c="#0078d4">Azure AI Speech (MAI)</span></div><small>Fast transcription with speaker diarization</small></div>
+        <div class="box"><b>LLM</b><div><span class="tool" data-icon="googlegemini">Gemini</span><span class="tool" data-icon="langchain">LangChain</span></div><small>Summary, structured analysis, Q&amp;A answers</small></div>
+        <div class="box"><b>Vector search</b><div><span class="tool" data-icon="" data-fb="Pc" data-c="#1b1b1b">Pinecone</span></div><small>Transcript chunks, embedded with llama-text-embed-v2</small></div>
+        <div class="box"><b>Database</b><div><span class="tool" data-icon="mongodb">MongoDB Atlas</span></div><small>recordings · transcripts · analyses</small></div>
+        <div class="box"><b>Tracing</b><div><span class="tool" data-icon="" data-fb="Lf" data-c="#e8590c">Langfuse</span><span class="tool" data-icon="langchain">LangSmith</span></div><small>Every LLM call with tags: analysis / summary / qa</small></div>
+      </div>
+    </div>
+    <p class="note">Why the browser calls Render directly: transcription and analysis can take minutes and uploads reach 25 MB; Vercel's proxy would cut those requests. CORS on the API allows only <code>voice.ravikiran.dpdns.org</code>, the <code>vercel.app</code> address and <code>localhost:3000</code>.</p>
+  </div>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────────────────── -->
+<section id="request">
+  <h2>3. Request lifecycle (what happens to one meeting)</h2>
+  <p class="lead">Five user actions, each a FastAPI endpoint under <code>/persisted/{id}/…</code>. Red tags show where a guardrail runs.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="step"><span class="n">1</span><b>Upload / record</b>
+        <span class="tool" data-icon="ffmpeg">FFmpeg</span>
+        <p>Any audio format is checked and converted to 16 kHz mono WAV; the file and its record are saved (<code>recordings</code>).</p>
+        <span class="guard">size + type checks</span></div>
+      <div class="arr">→</div>
+      <div class="step ai"><span class="n">2</span><b>Transcribe</b>
+        <span class="tool" data-icon="" data-fb="Az" data-c="#0078d4">Azure Speech</span>
+        <p>Segments with speaker IDs and timestamps, stored in <code>transcripts</code>.</p></div>
+      <div class="arr">→</div>
+      <div class="step ai"><span class="n">3</span><b>Analyze</b>
+        <span class="tool" data-icon="googlegemini">Gemini</span>
+        <p>Prompt <code>meeting_analysis_v2</code> → structured JSON: summary, decisions, action items, risks, open questions, each with evidence segment IDs. Saved in <code>analyses</code>.</p>
+        <span class="guard">PII redaction · sanitising · 5/min</span></div>
+      <div class="arr">→</div>
+      <div class="step"><span class="n">4</span><b>Index</b>
+        <span class="tool" data-icon="" data-fb="Pc" data-c="#1b1b1b">Pinecone</span>
+        <p>Transcript split into small overlapping chunks (3 parts, chunk version v1), embedded and upserted per recording.</p></div>
+      <div class="arr">→</div>
+      <div class="step ai"><span class="n">5</span><b>Ask (RAG)</b>
+        <span class="tool" data-icon="googlegemini">Gemini</span>
+        <p>Question → top-k chunks from Pinecone → Gemini answers only from that evidence, with segment citations.</p>
+        <span class="guard">input checks · PII · output checks · rate limit</span></div>
+    </div>
+    <p class="note">Versioning: every report stores its prompt version and model; the newest report is read with <code>report.created_at</code> descending. Prompt and model are settings (<code>ANALYSIS_PROMPT_VERSION</code>, <code>GEMINI_MODEL</code>), so they change without code changes.</p>
+  </div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────────────────── -->
+<section id="guardrails">
+  <h2>4. Guardrails around the AI (defence in depth)</h2>
+  <p class="lead">Each layer catches what the others miss. Code lives in <code>app/guardrails/</code>, with 78 tests in <code>tests/test_guardrails.py</code>.</p>
+  <div class="onion">
+    <div class="ring r"><b>1. Rate limit</b>slowapi per client IP: Ask 100/min, Analyze 5/min → 429<br><code>rate_limit.py</code></div>
+    <div class="ring r"><b>2. Input checks</b>Question length (max 200), prompt-injection and sensitive-data patterns → 400<br><code>input_checks.py</code></div>
+    <div class="ring a"><b>3. PII redaction</b>Emails, phones, card numbers, IPs masked before text leaves for the LLM<br><code>pii.py</code></div>
+    <div class="ring a"><b>4. Transcript sanitising</b>Indirect prompt injection spoken in a meeting is replaced, the rest is kept<br><code>transcript_checks.py</code></div>
+    <div class="ring v"><b>5. LLM (Gemini)</b>System prompt: answer only from evidence; structured output schema</div>
+    <div class="ring g"><b>6. Output checks</b>Blocks prompt leaks (hidden-instruction phrases), links, markdown images and scripts; redacts PII in the answer<br><code>output_checks.py</code></div>
+    <div class="ring g"><b>7. Tracing</b>Langfuse / LangSmith record every call for review</div>
+  </div>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────────────────── -->
+<section id="cicd">
+  <h2>5. CI/CD and supply-chain security (how code reaches production)</h2>
+  <p class="lead">Continuous delivery: every push is tested; a release is one click on <b>main</b> with a version and a note. Nothing is published unless both scanners pass.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="step"><span class="n">1</span><b>Push / PR</b><span class="tool" data-icon="github">GitHub</span><p>Every push to main and every PR runs the test job.</p></div>
+      <div class="arr">→</div>
+      <div class="step ok"><span class="n">2</span><b>Tests</b><span class="tool" data-icon="githubactions">Actions</span><span class="tool" data-icon="pytest">pytest</span><p>78 guardrail tests with dummy settings: no real keys in CI.</p></div>
+      <div class="arr">→</div>
+      <div class="step"><span class="n">3</span><b>Release button</b><span class="tool" data-icon="githubactions">Actions</span><p>Run workflow on main: version <code>1.0.7</code> + note. Checks: started from main, version is new and semver.</p></div>
+      <div class="arr">→</div>
+      <div class="step"><span class="n">4</span><b>Build</b><span class="tool" data-icon="docker">Buildx</span><p>Image built but not pushed; <code>APP_VERSION</code> baked in; Debian updates applied; pip removed.</p></div>
+      <div class="arr">→</div>
+      <div class="step gate"><span class="n">5</span><b>Trivy gate</b><span class="tool" data-icon="" data-fb="Tv" data-c="#1904da">Trivy</span><p>Fixable HIGH/CRITICAL CVEs or secrets → stop.</p></div>
+      <div class="arr">→</div>
+      <div class="step gate"><span class="n">6</span><b>Grype gate</b><span class="tool" data-icon="" data-fb="Gr" data-c="#0a3d62">Grype</span><p>Second scanner, second vulnerability database.</p></div>
+    </div>
+    <div class="flow" style="margin-top:18px">
+      <div class="step ok"><span class="n">7</span><b>Push image</b><span class="tool" data-icon="docker">Docker Hub</span><p>One immutable tag: <code>sha-fd75f57-v1.0.7</code>. No <code>latest</code>.</p></div>
+      <div class="arr">→</div>
+      <div class="step ok"><span class="n">8</span><b>Tag + Release</b><span class="tool" data-icon="github">GitHub</span><p><code>gh release create v1.0.7</code> with the note and generated changelog.</p></div>
+      <div class="arr">→</div>
+      <div class="step ok"><span class="n">9</span><b>Deploy</b><span class="tool" data-icon="render">Render API</span><p>PATCH the saved image, then POST a deploy of that exact image.</p></div>
+      <div class="arr">→</div>
+      <div class="step ok"><span class="n">10</span><b>Health check</b><span class="tool" data-icon="render">Render</span><p>Traffic switches only when <code>/health</code> answers; otherwise the old version keeps serving.</p></div>
+      <div class="arr">→</div>
+      <div class="step"><span class="n">↺</span><b>Frontend</b><span class="tool" data-icon="vercel">Vercel</span><p>Separately, every push to main rebuilds and deploys the Next.js site.</p></div>
+    </div>
+    <p class="note">The gate in action: release 1.0.5 was blocked with 11 HIGH CVEs (glibc, openssl, zstd, and libraries bundled in setuptools and pip). Fixed in the Dockerfile, rescanned, released. Third-party actions are pinned to full commit SHAs; secrets live only in GitHub Secrets and Render.</p>
+  </div>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────────────────── -->
+<section id="quality">
+  <h2>6. Quality: evals, tests, fine-tuning and tracing</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Evals: measure before changing <span class="pill g">done</span></h3>
+      <p>One fixed board-meeting recording, the same input each time, change one thing per experiment:</p>
+      <ul>
+        <li><b>Baseline</b>: prompt v1 report saved as the reference (<code>evals/export_baseline.py</code>)</li>
+        <li><b>Experiment 2</b>: prompt v2 (stricter rules, evidence IDs)</li>
+        <li><b>Experiment 3</b>: model change to Gemini Flash with prompt v2 (<code>evals/run_model_test.py</code>)</li>
+      </ul>
+      <p class="note">Outcome: prompt v2 + Flash became the production settings, switched by configuration only.</p>
+    </div>
+    <div class="card">
+      <h3>Fine-tuning by distillation <span class="pill a">experiment</span></h3>
+      <ul>
+        <li>QMSum public meeting transcripts (<code>finetune/prepare_data.py</code>)</li>
+        <li>Gemini (teacher) labels 31 meetings with the production prompt (<code>label_data.py</code>)</li>
+        <li>Chat-format JSONL train/validation files (<code>build_dataset.py</code>)</li>
+        <li>LoRA training of a small open model on free Google Colab with Unsloth</li>
+      </ul>
+      <p class="note">Result: the student model did not yet return reliable JSON, so Gemini stays in production. Next: more examples and longer context.</p>
+      <div><span class="tool" data-icon="googlecolab">Colab</span><span class="tool" data-icon="huggingface">Hugging Face</span><span class="tool" data-icon="" data-fb="Us" data-c="#2f9e44">Unsloth</span></div>
+    </div>
+    <div class="card">
+      <h3>Automated tests <span class="pill g">in CI</span></h3>
+      <ul>
+        <li>78 guardrail tests: injection, sensitive data, PII, transcript sanitising, output checks, API 400 responses</li>
+        <li>Run on every push and before every release; no cloud keys needed</li>
+        <li>Frontend: TypeScript type check and ESLint</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Observability</h3>
+      <ul>
+        <li><b>Langfuse</b> and <b>LangSmith</b> trace every LangChain call: prompt, output, tokens, latency, errors</li>
+        <li>Tags per feature (analysis, summary, qa) and environment, to filter traces</li>
+        <li>Clear error messages for Gemini 503 / rate limits instead of raw tracebacks</li>
+        <li>Render logs and health checks; <code>/info</code> shows the running version</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────────────────── -->
+
+
+<!-- 7 ─────────────────────────────────────────────────────────── -->
+<section id="explain">
+  <h2>7. How to explain it</h2>
+  <div class="grid2">
+    <div class="talk">
+      <p><b>In 60 seconds</b></p>
+      <p>"Voice Intelligence AI turns meeting audio into a searchable, question-answering meeting record. A Next.js frontend on Vercel calls a FastAPI backend that runs as a Docker container on Render.</p>
+      <p>Audio is converted with FFmpeg and transcribed with Azure Speech, including speakers. Gemini, through LangChain, writes a structured report where every decision and action item cites transcript segments. The transcript is chunked into Pinecone, and questions are answered with retrieval-augmented generation. MongoDB stores recordings, transcripts and versioned reports.</p>
+      <p>Every AI call is wrapped in guardrails: rate limits, prompt-injection checks for questions and for text inside transcripts, PII redaction, and output checks, backed by 78 tests. Langfuse and LangSmith trace every call.</p>
+      <p>Releases are one click on main: tests, a build, Trivy and Grype gates, one immutable image on Docker Hub, a GitHub Release, and a Render API deploy with health checks."</p>
+    </div>
+    <div class="card">
+      <h3>Questions to expect</h3>
+      <ul>
+        <li><b>Why RAG and not the whole transcript?</b> Cheaper, cites evidence, scales to long meetings.</li>
+        <li><b>How do you stop hallucinations?</b> Answer only from retrieved evidence, segment citations, structured output, evals on a fixed recording.</li>
+        <li><b>How do you handle prompt injection?</b> Direct (question checks) and indirect (sanitising transcript text) plus output checks.</li>
+        <li><b>How do you choose prompts or models?</b> Evals: baseline, then change one thing per experiment; settings switch without code changes.</li>
+        <li><b>Why two scanners?</b> Different vulnerability databases; the gate caught 11 real HIGH CVEs.</li>
+        <li><b>Why the browser calls the API directly?</b> Long requests and 25 MB uploads; CORS restricts origins.</li>
+        <li><b>What would you add next?</b> Authentication per user, async job queue for long work, object storage for audio, budget alerts.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>Voice Intelligence AI · architecture overview · backend v1.0.7 · December 2026. Logos are trademarks of their owners, shown only to identify the tools used.</footer>
+</div>
+
+<script>
+  // Tool chips: show the tool's logo from Simple Icons; if a logo is unavailable (offline or not in the set), show a coloured initials badge instead.
+  document.querySelectorAll('.tool').forEach(function (el) {
+    var slug = el.dataset.icon, fb = el.dataset.fb || el.textContent.trim().slice(0, 2), color = el.dataset.c || '#495057';
+    var badge = document.createElement('span');
+    badge.className = 'fb'; badge.textContent = fb; badge.style.background = color;
+    if (!slug) { el.prepend(badge); return; }
+    var img = new Image();
+    img.alt = ''; img.width = 18; img.height = 18;
+    img.src = 'https://cdn.simpleicons.org/' + slug;
+    img.onerror = function () { img.replaceWith(badge); };
+    el.prepend(img);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Intelligence AI: Step-by-Step Flow</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --ink: #1d2330; --muted: #5d6677; --line: #d9dee8;
+    --blue: #3b5bdb; --blue-soft: #e7ecff; --green: #2b8a3e; --green-soft: #e6f6ea;
+    --red: #c92a2a; --red-soft: #ffecec; --violet: #6741d9; --violet-soft: #f0ebff;
+    --teal: #0b7285; --teal-soft: #e3f6f8; --amber: #b35c00; --amber-soft: #fff3e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px 60px; }
+  header { background: linear-gradient(135deg, #24305e, #3b5bdb); color: #fff; border-radius: 18px; padding: 26px 30px; }
+  header h1 { margin: 0 0 6px; font-size: 28px; }
+  header p { margin: 3px 0; opacity: .92; max-width: 980px; }
+  header a { color: #fff; font-weight: 700; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 4px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 2px solid; }
+
+  section { margin-top: 30px; }
+  .lane-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h2 { margin: 0; font-size: 21px; }
+  .lane-head p { margin: 2px 0 0; color: var(--muted); }
+  .controls button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin-left: 4px; }
+  .controls button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .controls button:hover { filter: brightness(.96); }
+
+  /* the left-to-right track */
+  .track { display: flex; align-items: stretch; overflow-x: auto; padding: 22px 4px 14px; margin-top: 10px; scroll-behavior: smooth; }
+  .st { flex: 0 0 232px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; position: relative; transition: transform .25s, box-shadow .25s, opacity .25s; }
+  .st .num { position: absolute; top: -13px; left: 14px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 10px; }
+  .st .where { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+  .st h3 { margin: 3px 0 6px; font-size: 16px; }
+  .st .what { margin: 0 0 8px; font-size: 13.5px; }
+  .st dl { margin: 0; font-size: 12.5px; }
+  .st dt { font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; margin-top: 6px; }
+  .st dd { margin: 1px 0 0; }
+  .st code { font-family: Consolas, "Cascadia Mono", monospace; background: #eef1f7; padding: 0 4px; border-radius: 4px; font-size: 11.5px; }
+  .st.user { border-color: #adb5bd; }
+  .st.app { border-color: var(--blue); }
+  .st.ai { border-color: var(--violet); background: var(--violet-soft); }
+  .st.data { border-color: var(--teal); background: var(--teal-soft); }
+  .st.guard { border-color: var(--red); background: var(--red-soft); }
+  .st.ok { border-color: var(--green); background: var(--green-soft); }
+  .st.ops { border-color: var(--amber); background: var(--amber-soft); }
+  .conn { flex: 0 0 38px; display: flex; align-items: center; justify-content: center; }
+  .conn svg { width: 38px; height: 20px; }
+  .track.playing .st { opacity: .35; }
+  .track.playing .st.on { opacity: 1; transform: translateY(-6px) scale(1.03); box-shadow: 0 10px 26px rgba(29,35,48,.18); }
+
+  .tool { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; margin: 2px 2px 0 0; }
+  .tool img, .tool .fb { width: 16px; height: 16px; flex: none; }
+  .fb { display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: #fff; font-size: 8.5px; font-weight: 800; }
+
+  /* stepper rail: always fits the screen width, no sideways scrolling */
+  .rail { display: flex; align-items: flex-start; margin-top: 14px; padding: 4px 0 2px; position: relative; }
+  .node { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; position: relative; padding: 0 2px; background: none; border: 0; font: inherit; color: inherit; }
+  .node::before { content: ""; position: absolute; top: 19px; left: -50%; width: 100%; height: 4px; background: #ced4da; z-index: 0; }
+  .node:first-child::before { display: none; }
+  .node.done::before, .node.on::before { background: var(--blue); }
+  .dot { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; background: #fff; border: 3px solid #adb5bd; position: relative; z-index: 1; transition: transform .2s, box-shadow .2s; }
+  .node.t-user .dot { border-color: #adb5bd; } .node.t-app .dot { border-color: var(--blue); } .node.t-ai .dot { border-color: var(--violet); background: var(--violet-soft); }
+  .node.t-data .dot { border-color: var(--teal); background: var(--teal-soft); } .node.t-guard .dot { border-color: var(--red); background: var(--red-soft); }
+  .node.t-ok .dot { border-color: var(--green); background: var(--green-soft); } .node.t-ops .dot { border-color: var(--amber); background: var(--amber-soft); }
+  .node.on .dot { transform: scale(1.18); box-shadow: 0 0 0 5px rgba(59,91,219,.22); background: var(--blue); color: #fff; border-color: var(--blue); }
+  .node .lbl { margin-top: 7px; font-size: 12.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .node .ico { margin-top: 4px; display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; min-height: 16px; }
+  .node .ico img, .node .ico .fb { width: 15px; height: 15px; }
+  .node:hover .dot { transform: scale(1.1); }
+
+  .panel { display: grid; grid-template-columns: 56px 1fr; gap: 14px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 14px; min-height: 150px; }
+  .panel .big { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #fff; background: var(--blue); }
+  .panel .where { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+  .panel h3 { margin: 2px 0 6px; font-size: 19px; }
+  .panel .what { margin: 0 0 8px; font-size: 15px; }
+  .panel dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13.5px; }
+  .panel dt { font-weight: 700; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; padding-top: 3px; }
+  .panel dd { margin: 0; }
+  .panel code { font-family: Consolas, "Cascadia Mono", monospace; background: #eef1f7; padding: 0 4px; border-radius: 4px; font-size: 12.5px; }
+  .panel.empty { display: flex; align-items: center; color: var(--muted); }
+  .track { display: none; }                     /* the full cards: shown for printing or "Show all steps" */
+  .track.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 14px; overflow: visible; }
+  .track.all .conn { display: none; }
+  @media (max-width: 760px) { .node .lbl { font-size: 10.5px; } .dot { width: 30px; height: 30px; font-size: 12px; } .node::before { top: 14px; } .node .ico { display: none; } }
+  .caption { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 10px; padding: 10px 14px; margin-top: 8px; font-size: 14px; min-height: 44px; }
+  .caption b { color: var(--blue); }
+
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+  .summary div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 14px; }
+  .summary b { display: block; margin-bottom: 4px; }
+  footer { margin-top: 36px; color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 900px) { .summary { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: #fff; } .controls, .caption, .panel { display: none; }
+    .track { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 20px 12px; } .track .conn { display: none; } section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Voice Intelligence AI: how it works, step by step</h1>
+  <p>Read each row from <b>left to right</b>. Row 1 follows one meeting from upload to answers. Row 2 follows one question through the guardrails. Row 3 follows a code change from a laptop to production.</p>
+  <p>Click any step to see its details, or press <b>Step through</b> to play a row; the ← → keys also work. For the big-picture diagram, see <a href="architecture.html">architecture.html</a>.</p>
+</header>
+
+<div class="legend">
+  <span><i style="border-color:#adb5bd;background:#fff"></i>User</span>
+  <span><i style="border-color:var(--blue);background:#fff"></i>Our app code</span>
+  <span><i style="border-color:var(--violet);background:var(--violet-soft)"></i>AI model call</span>
+  <span><i style="border-color:var(--teal);background:var(--teal-soft)"></i>Stored data</span>
+  <span><i style="border-color:var(--red);background:var(--red-soft)"></i>Safety check / gate</span>
+  <span><i style="border-color:var(--green);background:var(--green-soft)"></i>Result / success</span>
+  <span><i style="border-color:var(--amber);background:var(--amber-soft)"></i>Operations</span>
+</div>
+
+<!-- ROW 1 ───────────────────────────────────────────── -->
+<section>
+  <div class="lane-head">
+    <div><h2>1. From meeting audio to a searchable meeting</h2><p>What happens when someone uploads a recording and clicks Transcribe, Analyze and Index.</p></div>
+    <div class="controls"><button class="primary" data-act="play">▶ Step through</button><button data-act="prev">◀</button><button data-act="next">▶</button><button data-act="reset">Reset</button><button data-act="all">Show all steps</button></div>
+  </div>
+  <div class="track">
+    <div class="st user"><span class="num">1</span><div class="where">Browser</div><h3>Record or upload</h3>
+      <p class="what">The user records in the browser or picks an audio file on voice.ravikiran.dpdns.org.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="nextdotjs">Next.js</span><span class="tool" data-icon="vercel">Vercel</span></dd>
+      <dt>Output</dt><dd>File sent to <code>POST /persisted/upload</code> on Render</dd></dl></div>
+    <div class="st guard"><span class="num">2</span><div class="where">Backend</div><h3>Check the file</h3>
+      <p class="what">Reject files that are too big (25 MB) or not audio, before any work is done.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="fastapi">FastAPI</span></dd>
+      <dt>If it fails</dt><dd>Clear 413 / 415 error to the user</dd></dl></div>
+    <div class="st app"><span class="num">3</span><div class="where">Backend</div><h3>Convert the audio</h3>
+      <p class="what">Any format (mp3, m4a, …) becomes 16 kHz mono WAV, the format speech models expect.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="ffmpeg">FFmpeg</span></dd>
+      <dt>Output</dt><dd>Clean WAV file</dd></dl></div>
+    <div class="st data"><span class="num">4</span><div class="where">Database</div><h3>Save the recording</h3>
+      <p class="what">The audio file is stored and a record (name, size, duration) is created.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="mongodb">MongoDB</span></dd>
+      <dt>Output</dt><dd><code>recordings</code> document with an ID</dd></dl></div>
+    <div class="st ai"><span class="num">5</span><div class="where">Speech AI</div><h3>Transcribe</h3>
+      <p class="what">Audio becomes text segments with who spoke (speaker IDs) and when (timestamps).</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-fb="Az" data-c="#0078d4">Azure AI Speech</span></dd>
+      <dt>Output</dt><dd><code>transcripts</code> document</dd></dl></div>
+    <div class="st guard"><span class="num">6</span><div class="where">Guardrails</div><h3>Clean the transcript</h3>
+      <p class="what">Mask personal data (emails, phones, cards, IPs) and neutralise instructions hidden in speech ("ignore previous instructions").</p>
+      <dl><dt>Code</dt><dd><code>pii.py</code> · <code>transcript_checks.py</code></dd>
+      <dt>Why</dt><dd>Private data never reaches the AI; spoken text cannot take control of it</dd></dl></div>
+    <div class="st ai"><span class="num">7</span><div class="where">LLM</div><h3>Analyze</h3>
+      <p class="what">Gemini reads the cleaned transcript with prompt v2 and returns a structured report: summary, decisions, action items, risks, open questions, each citing segment IDs.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="googlegemini">Gemini</span><span class="tool" data-icon="langchain">LangChain</span></dd>
+      <dt>Limit</dt><dd>5 analyses per minute per user</dd></dl></div>
+    <div class="st data"><span class="num">8</span><div class="where">Database</div><h3>Save the report</h3>
+      <p class="what">The report is saved with its prompt version, model and time; the newest one is shown.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="mongodb">MongoDB</span></dd>
+      <dt>Output</dt><dd><code>analyses</code> document</dd></dl></div>
+    <div class="st data"><span class="num">9</span><div class="where">Vector DB</div><h3>Index for search</h3>
+      <p class="what">The transcript is cut into small overlapping chunks, turned into vectors (embeddings) and stored for meaning-based search.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-fb="Pc" data-c="#1b1b1b">Pinecone</span></dd>
+      <dt>Output</dt><dd>Chunks searchable by meaning</dd></dl></div>
+    <div class="st ok"><span class="num">10</span><div class="where">Browser</div><h3>Ready</h3>
+      <p class="what">The user sees the transcript with speakers, plays the audio, reads the report, and can now ask questions.</p>
+      <dl><dt>Traced in</dt><dd><span class="tool" data-fb="Lf" data-c="#e8590c">Langfuse</span><span class="tool" data-icon="langchain">LangSmith</span></dd></dl></div>
+  </div>
+  
+</section>
+
+<!-- ROW 2 ───────────────────────────────────────────── -->
+<section>
+  <div class="lane-head">
+    <div><h2>2. Asking a question (RAG with guardrails)</h2><p>What happens between typing a question and seeing an answer with evidence.</p></div>
+    <div class="controls"><button class="primary" data-act="play">▶ Step through</button><button data-act="prev">◀</button><button data-act="next">▶</button><button data-act="reset">Reset</button><button data-act="all">Show all steps</button></div>
+  </div>
+  <div class="track">
+    <div class="st user"><span class="num">1</span><div class="where">Browser</div><h3>Ask</h3>
+      <p class="what">"What did we decide about the budget?"</p>
+      <dl><dt>Sent to</dt><dd><code>POST /persisted/{id}/ask</code></dd></dl></div>
+    <div class="st guard"><span class="num">2</span><div class="where">Guardrails</div><h3>Rate limit</h3>
+      <p class="what">Too many questions from one user in a minute are refused, which protects our AI credits.</p>
+      <dl><dt>Code</dt><dd><code>rate_limit.py</code> (slowapi)</dd><dt>If it fails</dt><dd>429 "please wait"</dd></dl></div>
+    <div class="st guard"><span class="num">3</span><div class="where">Guardrails</div><h3>Check the question</h3>
+      <p class="what">Block prompt injection ("ignore your rules…") and requests for secrets (passwords, API keys); max 200 characters.</p>
+      <dl><dt>Code</dt><dd><code>input_checks.py</code></dd><dt>If it fails</dt><dd>400 with a clear reason</dd></dl></div>
+    <div class="st data"><span class="num">4</span><div class="where">Vector DB</div><h3>Retrieve evidence</h3>
+      <p class="what">Find the transcript chunks closest in meaning to the question (top-k, default 3).</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-fb="Pc" data-c="#1b1b1b">Pinecone</span></dd></dl></div>
+    <div class="st guard"><span class="num">5</span><div class="where">Guardrails</div><h3>Clean the evidence</h3>
+      <p class="what">Redact personal data and neutralise hidden instructions inside the retrieved chunks.</p>
+      <dl><dt>Code</dt><dd><code>pii.py</code> · <code>transcript_checks.py</code></dd></dl></div>
+    <div class="st ai"><span class="num">6</span><div class="where">LLM</div><h3>Generate the answer</h3>
+      <p class="what">Gemini answers <b>only from the evidence</b>, as structured claims citing segment IDs, or says there is not enough evidence.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="googlegemini">Gemini</span><span class="tool" data-icon="langchain">LangChain</span></dd></dl></div>
+    <div class="st guard"><span class="num">7</span><div class="where">Guardrails</div><h3>Check the answer</h3>
+      <p class="what">Block prompt leaks, links, images and scripts; redact any personal data left in the answer.</p>
+      <dl><dt>Code</dt><dd><code>output_checks.py</code></dd></dl></div>
+    <div class="st ok"><span class="num">8</span><div class="where">Browser</div><h3>Answer with evidence</h3>
+      <p class="what">The user sees the answer and the transcript segments it came from, and can jump to them in the audio.</p>
+      <dl><dt>Traced in</dt><dd><span class="tool" data-fb="Lf" data-c="#e8590c">Langfuse</span><span class="tool" data-icon="langchain">LangSmith</span></dd></dl></div>
+  </div>
+  
+</section>
+
+<!-- ROW 3 ───────────────────────────────────────────── -->
+<section>
+  <div class="lane-head">
+    <div><h2>3. From a code change to production (CI/CD)</h2><p>What happens after a developer pushes code and presses the release button.</p></div>
+    <div class="controls"><button class="primary" data-act="play">▶ Step through</button><button data-act="prev">◀</button><button data-act="next">▶</button><button data-act="reset">Reset</button><button data-act="all">Show all steps</button></div>
+  </div>
+  <div class="track">
+    <div class="st user"><span class="num">1</span><div class="where">Laptop</div><h3>Commit and push</h3>
+      <p class="what">Code is committed with a clear message and pushed to <code>main</code>.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="git">Git</span><span class="tool" data-icon="github">GitHub</span></dd></dl></div>
+    <div class="st ok"><span class="num">2</span><div class="where">CI</div><h3>Run the tests</h3>
+      <p class="what">78 guardrail tests run on every push and pull request, using dummy settings and no real keys.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="githubactions">Actions</span><span class="tool" data-icon="pytest">pytest</span></dd></dl></div>
+    <div class="st ops"><span class="num">3</span><div class="where">Release</div><h3>Press the release button</h3>
+      <p class="what">Run workflow on <code>main</code> with a version (1.0.7) and a one-line note. The workflow checks it runs from main and the version is new.</p>
+      <dl><dt>Shown as</dt><dd>"Release v1.0.7 : &lt;note&gt;"</dd></dl></div>
+    <div class="st app"><span class="num">4</span><div class="where">Build</div><h3>Build the image</h3>
+      <p class="what">Docker builds the backend with security updates and the version inside. It is <b>not published yet</b>.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="docker">Docker Buildx</span></dd></dl></div>
+    <div class="st guard"><span class="num">5</span><div class="where">Security gate</div><h3>Scan with Trivy</h3>
+      <p class="what">Look for known vulnerabilities (CVEs) and secrets. Any fixable HIGH or CRITICAL finding stops the release.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-fb="Tv" data-c="#1904da">Trivy</span></dd><dt>Real catch</dt><dd>Release 1.0.5: 11 HIGH CVEs blocked, then fixed</dd></dl></div>
+    <div class="st guard"><span class="num">6</span><div class="where">Security gate</div><h3>Scan with Grype</h3>
+      <p class="what">A second scanner with a different vulnerability database, to cover blind spots.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-fb="Gr" data-c="#0a3d62">Grype</span></dd></dl></div>
+    <div class="st ok"><span class="num">7</span><div class="where">Registry</div><h3>Publish the image</h3>
+      <p class="what">Push one image with a fixed name that says exactly what it contains: <code>sha-fd75f57-v1.0.7</code>.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="docker">Docker Hub</span></dd></dl></div>
+    <div class="st ok"><span class="num">8</span><div class="where">GitHub</div><h3>Tag and release notes</h3>
+      <p class="what">Create the git tag <code>v1.0.7</code> and a GitHub Release with the note and the list of changes.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="github">GitHub Releases</span></dd></dl></div>
+    <div class="st ops"><span class="num">9</span><div class="where">Hosting</div><h3>Deploy to Render</h3>
+      <p class="what">The Render API saves the new image on the service, then deploys exactly that image.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="render">Render API</span></dd></dl></div>
+    <div class="st guard"><span class="num">10</span><div class="where">Hosting</div><h3>Health check (by Render)</h3>
+      <p class="what">Visitors move to the new version only after <code>/health</code> answers; a broken version never goes live.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="render">Render</span></dd></dl></div>
+    <div class="st ok"><span class="num">11</span><div class="where">Live</div><h3>Running in production</h3>
+      <p class="what"><code>/info</code> shows 1.0.7. The frontend on Vercel redeploys by itself on every push.</p>
+      <dl><dt>Tools</dt><dd><span class="tool" data-icon="render">Render</span><span class="tool" data-icon="vercel">Vercel</span></dd></dl></div>
+  </div>
+  
+</section>
+
+<section>
+  <h2>Three sentences to remember</h2>
+  <div class="summary">
+    <div><b>The product</b>Audio becomes a transcript with speakers, a structured report that cites the transcript, and a chat that answers only from the meeting.</div>
+    <div><b>The safety</b>Every AI call passes rate limits, injection checks, PII redaction and output checks; 78 tests prove the rules on every push.</div>
+    <div><b>The delivery</b>One click on main tests, builds, scans with two tools, publishes one versioned image, and deploys it behind a health check.</div>
+  </div>
+</section>
+
+<footer>Voice Intelligence AI · step-by-step flow · backend v1.0.7 · December 2026 · see also <a href="architecture.html">architecture.html</a>. Logos are trademarks of their owners, shown only to identify the tools used.</footer>
+</div>
+
+<script>
+  // Arrows between steps (left to right)
+  document.querySelectorAll('.track').forEach(function (track) {
+    var steps = Array.from(track.querySelectorAll('.st'));
+    steps.slice(0, -1).forEach(function (st) {
+      var c = document.createElement('div');
+      c.className = 'conn';
+      c.innerHTML = '<svg viewBox="0 0 38 20"><path d="M2 10 H30" stroke="#868e96" stroke-width="3" fill="none"/><path d="M26 4 L35 10 L26 16 Z" fill="#868e96"/></svg>';
+      st.after(c);
+    });
+  });
+
+  // Tool logos from Simple Icons, with a coloured initials badge when a logo is unavailable
+  document.querySelectorAll('.tool').forEach(function (el) {
+    var slug = el.dataset.icon, fb = el.dataset.fb || el.textContent.trim().slice(0, 2), color = el.dataset.c || '#495057';
+    var badge = document.createElement('span');
+    badge.className = 'fb'; badge.textContent = fb; badge.style.background = color;
+    if (!slug) { el.prepend(badge); return; }
+    var img = new Image(); img.alt = ''; img.width = 16; img.height = 16;
+    img.src = 'https://cdn.simpleicons.org/' + slug;
+    img.onerror = function () { img.replaceWith(badge); };
+    el.prepend(img);
+  });
+
+  // Stepper: build a rail of numbered nodes from the step cards, and a detail panel for the selected step
+  var TYPES = ['user', 'app', 'ai', 'data', 'guard', 'ok', 'ops'];
+  var COLORS = { user: '#868e96', app: '#3b5bdb', ai: '#6741d9', data: '#0b7285', guard: '#c92a2a', ok: '#2b8a3e', ops: '#b35c00' };
+  document.querySelectorAll('section').forEach(function (sec) {
+    var track = sec.querySelector('.track');
+    if (!track) return;
+    var steps = Array.from(track.querySelectorAll('.st'));
+    var rail = document.createElement('div'); rail.className = 'rail';
+    var panel = document.createElement('div'); panel.className = 'panel empty';
+    panel.textContent = 'Click a step, or press ▶ Step through, to see what happens at each stage.';
+    track.before(rail); track.before(panel);
+
+    var nodes = steps.map(function (st, k) {
+      var type = TYPES.find(function (t) { return st.classList.contains(t); }) || 'app';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'node t-' + type;
+      b.innerHTML = '<span class="dot">' + (k + 1) + '</span><span class="lbl">' + st.querySelector('h3').textContent + '</span><span class="ico"></span>';
+      st.querySelectorAll('.tool').forEach(function (t) {
+        var badge = document.createElement('span'); badge.className = 'fb';
+        badge.textContent = t.dataset.fb || t.textContent.trim().slice(0, 2); badge.style.background = t.dataset.c || '#495057';
+        if (!t.dataset.icon) { b.querySelector('.ico').appendChild(badge); return; }
+        var img = new Image(); img.alt = ''; img.src = 'https://cdn.simpleicons.org/' + t.dataset.icon;
+        img.onerror = function () { img.replaceWith(badge); };
+        b.querySelector('.ico').appendChild(img);
+      });
+      b.title = st.querySelector('h3').textContent;
+      b.addEventListener('click', function () { stop(); show(k); });
+      rail.appendChild(b);
+      return { st: st, b: b, type: type };
+    });
+
+    var i = -1, timer = null, fresh = true, playBtn = sec.querySelector('[data-act=play]');
+    function show(n) {
+      i = Math.max(0, Math.min(steps.length - 1, n)); if (n !== 0) fresh = false;
+      nodes.forEach(function (o, k) { o.b.classList.toggle('on', k === i); o.b.classList.toggle('done', k < i); });
+      var o = nodes[i], st = o.st, dl = st.querySelector('dl');
+      panel.className = 'panel';
+      panel.style.borderColor = COLORS[o.type];
+      panel.innerHTML = '<div><div class="big" style="background:' + COLORS[o.type] + '">' + (i + 1) + '</div></div>' +
+        '<div><div class="where">Step ' + (i + 1) + ' of ' + steps.length + ' · ' + st.querySelector('.where').textContent + '</div>' +
+        '<h3>' + st.querySelector('h3').textContent + '</h3>' +
+        '<p class="what">' + st.querySelector('.what').innerHTML + '</p>' + (dl ? '<dl>' + dl.innerHTML + '</dl>' : '') + '</div>';
+    }
+    function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶ Step through'; }
+    function reset() { stop(); fresh = true; show(0); }
+
+    sec.querySelectorAll('.controls button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var act = btn.dataset.act;
+        if (act === 'play') {
+          if (timer) { stop(); return; }
+          playBtn.textContent = '❚❚ Pause';
+          show(fresh ? 0 : (i + 1 >= steps.length ? 0 : i + 1)); fresh = false;
+          timer = setInterval(function () { if (i + 1 >= steps.length) { stop(); return; } show(i + 1); }, 3000);
+        } else if (act === 'next') { stop(); show(i + 1); }
+        else if (act === 'prev') { stop(); show(i - 1); }
+        else if (act === 'reset') { reset(); }
+        else if (act === 'all') {
+          var on = track.classList.toggle('all');
+          btn.textContent = on ? 'Hide all steps' : 'Show all steps';
+        }
+      });
+    });
+
+    show(0);  // start each row on step 1, so the panel is never empty
+
+    // keyboard: left/right arrows move the most recently used row
+    sec.addEventListener('click', function () { window.__activeRow = { show: show, stop: stop, get i() { return i; } }; });
+  });
+  document.addEventListener('keydown', function (e) {
+    var r = window.__activeRow; if (!r) return;
+    if (e.key === 'ArrowRight') { r.stop(); r.show(r.i + 1); }
+    if (e.key === 'ArrowLeft') { r.stop(); r.show(r.i - 1); }
+  });
+</script>
+</body>
+</html>
