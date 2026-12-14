@@ -15,7 +15,7 @@ load_dotenv(BASE_DIR / ".env")
 
 class Settings(BaseSettings):
     app_name: str = Field(env="APP_NAME")
-    app_version: str = Field(env="APP_VERSION")
+    app_version: str = Field(default="dev", env="APP_VERSION")   # set inside the image by the release workflow
     app_env: Literal["development", "testing", "production"] = "development"
     max_upload_mb: int = Field(default=25, gt=0, env="MAX_UPLOAD_MB")
 
