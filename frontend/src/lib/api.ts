@@ -61,11 +61,19 @@ export const api = {
 
   list: () => request<StoredRecording[]>('/persisted?limit=50'),
 
-  upload: (file: File) => {
+  upload: (file: File, title = '') => {
     const body = new FormData();
     body.append('file', file, file.name);
+    if (title.trim()) body.append('title', title.trim());
     return request<StoredRecording>('/persisted/upload', {method: 'POST', body});
   },
+
+  rename: (id: string, title: string) =>
+    request<StoredRecording>(path(id), {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title}),
+    }),
 
   transcript: (id: string) => request<Transcript>(path(id, '/transcript')),
   report: (id: string) => request<MeetingReport>(path(id, '/report')),

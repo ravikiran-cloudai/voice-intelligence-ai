@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {formatDate, formatTime, plural} from '@/lib/format';
-import type {StoredRecording} from '@/lib/types';
+import {displayName, type StoredRecording} from '@/lib/types';
 import {Icon} from './Icon';
 
 interface LibraryProps {
@@ -12,6 +12,8 @@ interface LibraryProps {
   indexed: ReadonlySet<string>;
   locked: boolean;
   onSelect: (id: string) => void;
+  /** Open the rename box for a recording. */
+  onRename: (id: string) => void;
   onRefresh: () => void;
   onNewRecording: () => void;
 }
@@ -32,11 +34,11 @@ function SkeletonRows() {
   );
 }
 
-export function Library({records, loaded, selectedId, indexed, locked, onSelect, onRefresh, onNewRecording}: LibraryProps) {
+export function Library({records, loaded, selectedId, indexed, locked, onSelect, onRename, onRefresh, onNewRecording}: LibraryProps) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const shown = q
-    ? records.filter(r => r.original_filename.toLowerCase().includes(q) || r.recording_id.toLowerCase().includes(q))
+    ? records.filter(r => displayName(r).toLowerCase().includes(q) || r.original_filename.toLowerCase().includes(q) || r.recording_id.toLowerCase().includes(q))
     : records;
 
   const countText = !loaded
@@ -75,7 +77,7 @@ export function Library({records, loaded, selectedId, indexed, locked, onSelect,
               .filter(Boolean)
               .join(' · ');
             return (
-              <li key={r.recording_id}>
+              <li key={r.recording_id} className="rec-row">
                 <button
                   type="button"
                   className={`rec-item${on ? ' is-active' : ''}`}
@@ -87,12 +89,22 @@ export function Library({records, loaded, selectedId, indexed, locked, onSelect,
                     <Icon name="wave" />
                   </span>
                   <span className="rec-main">
-                    <span className="rec-name" title={r.original_filename}>
-                      {r.original_filename}
+                    <span className="rec-name" title={`${displayName(r)} (${r.original_filename})`}>
+                      {displayName(r)}
                     </span>
                     <span className="rec-meta">{meta}</span>
                   </span>
                   {indexed.has(r.recording_id) && <span className="pill pill-primary">Indexed</span>}
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn rec-edit"
+                  aria-label={`Rename ${displayName(r)}`}
+                  title="Rename"
+                  disabled={locked}
+                  onClick={() => onRename(r.recording_id)}
+                >
+                  <Icon name="edit" />
                 </button>
               </li>
             );

@@ -50,6 +50,23 @@ class RecordingRepository:
         )
 
 
+    def rename(
+        self,
+        recording_id: UUID,
+        title: str
+    ) -> StoredRecording | None:
+
+        result = self.collection.update_one(
+            {"_id": str(recording_id)},
+            {"$set": {"recording.title": title}}
+        )
+
+        if result.matched_count == 0:
+            return None
+
+        return self.get(recording_id)
+
+
     def list_recent(
         self,
         limit: int = 20

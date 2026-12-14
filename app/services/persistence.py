@@ -35,7 +35,7 @@ class PersistenceError(RuntimeError):
         self.status_code = status_code
 
 
-def upload_saved(source, filename: str) -> StoredRecording:
+def upload_saved(source, filename: str, title: str | None = None) -> StoredRecording:
 
     repo = RecordingRepository(get_database())
 
@@ -54,6 +54,7 @@ def upload_saved(source, filename: str) -> StoredRecording:
     record = StoredRecording(
         recording_id=upload.upload_id,
         original_filename=original,
+        title=title,
         metadata=upload.metadata
     )
 

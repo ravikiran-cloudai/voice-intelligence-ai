@@ -5,7 +5,7 @@ import {api, optional} from '@/lib/api';
 import {errorMessage, formatBytes, formatDate, formatTime, plural, scrollBehavior} from '@/lib/format';
 import {reportMarkdown} from '@/lib/markdown';
 import {MAX_SECONDS, startCapture, type CaptureSession} from '@/lib/recorder';
-import {AUDIO_EXTENSIONS, type MeetingReport, type StoredRecording, type Transcript} from '@/lib/types';
+import {AUDIO_EXTENSIONS, displayName, type MeetingReport, type StoredRecording, type Transcript} from '@/lib/types';
 import {Assistant, type RunAction} from './Assistant';
 import {CaptureDialog} from './CaptureDialog';
 import {Icon, type IconName} from './Icon';
@@ -75,6 +75,8 @@ export function Dashboard() {
   const [recordingSeconds, setRecordingSeconds] = useState<number | null>(null);
   const [captureInfo, setCaptureInfo] = useState('Microphone is off.');
   const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState('');            // meeting name for the next upload
+  const [renaming, setRenaming] = useState<string | null>(null);   // draft name while renaming
 
   const busyRef = useRef(false);
   const selectedRef = useRef('');
@@ -124,6 +126,7 @@ export function Dashboard() {
   const loadRecording = useCallback(async (id: string) => {
     selectedRef.current = id;
     setSelectedId(id);
+    setRenaming(null);
     setTranscript(null);
     setReport(null);
     setCurrentSegmentId(null);
@@ -171,6 +174,22 @@ export function Dashboard() {
       await loadRecording(id);
       if (window.matchMedia('(max-width: 1680px)').matches)
         workspaceRef.current?.scrollIntoView({block: 'start', behavior: scrollBehavior()});
+    });
+  };
+
+  // Pencil in the library: select the recording if needed, then open its rename box
+  const renameFromLibrary = (id: string) => {
+    const record = records.find(r => r.recording_id === id);
+    if (!record) return;
+    if (id === selectedId) {
+      setRenaming(displayName(record));
+      workspaceRef.current?.scrollIntoView({block: 'start', behavior: scrollBehavior()});
+      return;
+    }
+    void run('Loading saved results…', async () => {
+      await loadRecording(id);
+      setRenaming(displayName(record));
+      workspaceRef.current?.scrollIntoView({block: 'start', behavior: scrollBehavior()});
     });
   };
 
@@ -278,7 +297,7 @@ export function Dashboard() {
     const url = URL.createObjectURL(new Blob([reportMarkdown(selected, report)], {type: 'text/markdown'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${selected.original_filename.replace(/\.[^.]+$/, '')}-report.md`;
+    link.download = `${displayName(selected).replace(/[^\w\- ]+/g, '').trim() || 'meeting'}-report.md`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -306,7 +325,8 @@ export function Dashboard() {
       try {
         const wav = await active.stop();
         setFile(wav);
-        setCaptureInfo('WAV ready. Click Upload recording.');
+        setTitle(`Meeting: ${new Date().toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}`);
+        setCaptureInfo('WAV ready. Name it, then click Upload recording.');
         setCaptureOpen(true);
         notify('Recording captured locally. Ready to upload.', 'success');
       } catch (error) {
@@ -343,6 +363,19 @@ export function Dashboard() {
     [],
   );
 
+  // ---- Rename ----
+  const saveRename = async () => {
+    if (!selected || renaming === null || !renaming.trim()) return;
+    const id = selected.recording_id;
+    const name = renaming;
+    await run('Renaming…', async () => {
+      const r = await api.rename(id, name);
+      setRecords(prev => prev.map(x => (x.recording_id === r.recording_id ? r : x)));
+      setRenaming(null);
+      notify('Recording renamed.', 'success');
+    });
+  };
+
   // ---- Upload ----
   const pickFiles = (files: FileList | null) => {
     if (!files?.length) return;
@@ -350,6 +383,7 @@ export function Dashboard() {
     try {
       validateAudio(files[0]);
       setFile(files[0]);
+      setTitle(files[0].name.replace(/\.[^.]+$/, ''));
     } catch (error) {
       setFile(null);
       notify(errorMessage(error), 'error');
@@ -359,8 +393,9 @@ export function Dashboard() {
   const upload = () => {
     if (!file) return;
     void run('Uploading and converting audio…', async () => {
-      const r = await api.upload(file);
+      const r = await api.upload(file, title);
       setFile(null);
+      setTitle('');
       setRecords(prev => [r, ...prev.filter(x => x.recording_id !== r.recording_id)]);
       setCaptureOpen(false);
       setCaptureInfo('Microphone is off.');
@@ -456,7 +491,7 @@ export function Dashboard() {
 
         <div className="main-col">
           <Topbar
-            subtitle={selected?.original_filename ?? DEFAULT_SUBTITLE}
+            subtitle={selected ? displayName(selected) : DEFAULT_SUBTITLE}
             activity={activity}
             recordingSeconds={recordingSeconds}
             navOpen={navOpen}
@@ -476,6 +511,7 @@ export function Dashboard() {
                 indexed={indexed}
                 locked={locked}
                 onSelect={selectRecording}
+                onRename={renameFromLibrary}
                 onRefresh={() =>
                   void run('Loading recordings…', async () => {
                     await refresh();
@@ -502,7 +538,40 @@ export function Dashboard() {
                   <div>
                     <div className="ws-head">
                       <div className="ws-title">
-                        <h2 id="ws-title">{selected.original_filename}</h2>
+                        {renaming === null ? (
+                          <div className="title-row">
+                            <h2 id="ws-title" title={selected.original_filename}>{displayName(selected)}</h2>
+                            <button type="button" className="icon-btn" aria-label="Rename recording" disabled={locked} onClick={() => setRenaming(displayName(selected))}>
+                              <Icon name="edit" />
+                            </button>
+                          </div>
+                        ) : (
+                          <form
+                            className="title-row"
+                            onSubmit={e => {
+                              e.preventDefault();
+                              void saveRename();
+                            }}
+                          >
+                            <input
+                              className="title-input"
+                              aria-label="Recording name"
+                              value={renaming}
+                              maxLength={100}
+                              autoFocus
+                              onChange={e => setRenaming(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Escape') setRenaming(null);
+                              }}
+                            />
+                            <button type="submit" className="icon-btn" aria-label="Save name" disabled={locked || !renaming.trim()}>
+                              <Icon name="check" />
+                            </button>
+                            <button type="button" className="icon-btn" aria-label="Cancel rename" onClick={() => setRenaming(null)}>
+                              <Icon name="x" />
+                            </button>
+                          </form>
+                        )}
                         <div className="chips">
                           {chips
                             .filter((c): c is [IconName, string] => !!c[1])
@@ -600,13 +669,18 @@ export function Dashboard() {
         recordingSeconds={recordingSeconds}
         captureInfo={captureInfo}
         file={file}
+        title={title}
+        onTitleChange={setTitle}
         locked={locked}
         busy={busy}
         onClose={() => setCaptureOpen(false)}
         onStart={startRecording}
         onStop={() => void stopCapture()}
         onPickFiles={pickFiles}
-        onClearFile={() => setFile(null)}
+        onClearFile={() => {
+          setFile(null);
+          setTitle('');
+        }}
         onUpload={upload}
       />
 

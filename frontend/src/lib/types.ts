@@ -16,6 +16,8 @@ export interface AudioMetadata {
 export interface StoredRecording {
   recording_id: string;
   original_filename: string;
+  /** Name the user gave the meeting; null for older recordings. */
+  title?: string | null;
   metadata: AudioMetadata;
   created_at: string;
 }
@@ -129,3 +131,6 @@ export const AUDIO_EXTENSIONS = [
 
 /** Value for <input type="file" accept>: the extensions plus any audio MIME type. */
 export const AUDIO_ACCEPT = [...AUDIO_EXTENSIONS, 'audio/*'].join(',');
+
+/** The name to show for a recording: its title, or the file name for older recordings. */
+export const displayName = (r: StoredRecording) => r.title?.trim() || r.original_filename;

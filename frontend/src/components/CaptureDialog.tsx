@@ -13,6 +13,9 @@ interface CaptureDialogProps {
   recordingSeconds: number | null;
   captureInfo: string;
   file: File | null;
+  /** Meeting name sent with the upload. */
+  title: string;
+  onTitleChange: (title: string) => void;
   locked: boolean;
   busy: boolean;
   onClose: () => void;
@@ -24,7 +27,7 @@ interface CaptureDialogProps {
 }
 
 export function CaptureDialog(props: CaptureDialogProps) {
-  const {open, recordingSeconds, captureInfo, file, locked, busy, onClose, onStart, onStop, onPickFiles, onClearFile, onUpload} = props;
+  const {open, recordingSeconds, captureInfo, file, title, onTitleChange, locked, busy, onClose, onStart, onStop, onPickFiles, onClearFile, onUpload} = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [over, setOver] = useState(false);
   const {setHost} = useToasts();
@@ -164,6 +167,23 @@ export function CaptureDialog(props: CaptureDialogProps) {
                 <Icon name="x" />
               </button>
             </div>
+          )}
+
+          {file && (
+            <label className="name-field">
+              <span>Meeting name</span>
+              <input
+                type="text"
+                value={title}
+                maxLength={100}
+                placeholder="e.g. Board meeting: water rights"
+                disabled={locked}
+                onChange={e => onTitleChange(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !locked) onUpload();
+                }}
+              />
+            </label>
           )}
 
           <button type="button" className="btn btn-primary btn-block" disabled={locked || !file} onClick={onUpload}>

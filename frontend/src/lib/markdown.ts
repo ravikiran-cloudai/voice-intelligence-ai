@@ -1,5 +1,5 @@
 import {formatDate} from './format';
-import type {EvidenceClaim, MeetingReport, StoredRecording} from './types';
+import {displayName, type EvidenceClaim, type MeetingReport, type StoredRecording} from './types';
 
 const cell = (s: string | null | undefined) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
@@ -24,7 +24,7 @@ export function reportMarkdown(recording: StoredRecording, report: MeetingReport
     : ['- None identified'];
 
   return [
-    `# Meeting report: ${recording.original_filename}`,
+    `# Meeting report: ${displayName(recording)}`,
     '',
     `_Generated ${formatDate(report.created_at)} · ${report.model} · prompt ${report.prompt_version}_`,
     '',

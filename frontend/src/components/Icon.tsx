@@ -101,6 +101,7 @@ const PATHS = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />
