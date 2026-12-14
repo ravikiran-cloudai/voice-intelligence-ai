@@ -122,6 +122,15 @@ jobs:
           format: table
           exit-code: "1"                          # any finding fails this step, so nothing is pushed or deployed
 
+      - name: Second scan with Grype (stop on fixable HIGH/CRITICAL)
+        uses: anchore/scan-action@v6
+        with:
+          image: ${{ steps.tags.outputs.image }}
+          only-fixed: true          # ignore problems that have no fix yet
+          severity-cutoff: high     # HIGH or CRITICAL fails the step
+          fail-build: true          # a finding stops the release
+          output-format: table      # readable table in the log
+
       - name: Push the image to Docker Hub
         # Only reached when the scan found nothing
         run: docker push "${{ steps.tags.outputs.image }}"
