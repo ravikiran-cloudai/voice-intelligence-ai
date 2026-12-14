@@ -9,6 +9,10 @@ import type {
   Transcript,
 } from './types';
 
+// Backend address. Empty locally: same-origin paths go through the Next.js rewrites.
+// On Vercel: NEXT_PUBLIC_API_URL=https://voice-intelligence-api.onrender.com
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -20,7 +24,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, options);
+  const response = await fetch(`${API_BASE}${path}`, options);
   const raw = await response.text();
   let data: unknown = null;
   try {
@@ -70,7 +74,7 @@ export const api = {
   analyze: (id: string) => request<MeetingReport>(path(id, '/analyze'), {method: 'POST'}),
   index: (id: string) => request<IndexResult>(path(id, '/index'), {method: 'POST'}),
 
-  audioUrl: (id: string) => path(id, '/audio'),
+  audioUrl: (id: string) => `${API_BASE}${path(id, '/audio')}`,
 
   ask: (id: string, question: string, top_k = 3) =>
     request<QAResponse>(path(id, '/ask'), {

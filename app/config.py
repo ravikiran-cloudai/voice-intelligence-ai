@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     app_version: str = Field(default="dev", env="APP_VERSION")   # set inside the image by the release workflow
     app_env: Literal["development", "testing", "production"] = "development"
     max_upload_mb: int = Field(default=25, gt=0, env="MAX_UPLOAD_MB")
+    # Websites allowed to call this API from the browser (comma-separated)
+    cors_origins: str = Field(default="http://localhost:3000", env="CORS_ORIGINS")
 
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True)
 

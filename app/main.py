@@ -10,12 +10,23 @@ from app.api.rag import router as rag_router
 from app.api.playback import router as playback_router
 from app.guardrails.rate_limit import limiter, rate_limit_handler
 from slowapi.errors import RateLimitExceeded
+from fastapi.middleware.cors import CORSMiddleware
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Voice Intelligence AI API",
 )
+
+# CORS: let the frontend website (Vercel) call this API from the browser
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_methods=["GET", "POST", "HEAD"],
+    allow_headers=["*"],
+)
+
 
 
 # Rate limiting: the limiter, and a 429 response when a limit is exceeded.
