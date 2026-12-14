@@ -95,11 +95,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push
+      - name: Build the image (not pushed yet)
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          load: true                              # keep the image on the runner so Trivy can scan it
+          push: false
           build-args: |
             APP_VERSION=${{ steps.tags.outputs.version }}
           tags: ${{ steps.tags.outputs.image }}
@@ -109,6 +110,21 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan the image with Trivy (stop on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.tags.outputs.image }}
+          scanners: vuln,secret
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"                          # any finding fails this step, so nothing is pushed or deployed
+
+      - name: Push the image to Docker Hub
+        # Only reached when the scan found nothing
+        run: docker push "${{ steps.tags.outputs.image }}"
 
       - name: Create the git tag and GitHub Release
         # Only after the image is pushed, so a version tag always has a matching image
